@@ -26,7 +26,7 @@ npm run db:migrate:local
 npm run db:seed:local    # optional sample events
 npm run dev              # http://localhost:5173
 ```
-`.dev.vars` (ignored by git): `APP_URL=http://localhost:5173`, `BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY` (Cloudflare's test secret `1x0000000000000000000000000000000AA` works locally), `CLOUDINARY_API_SECRET`; copy `.dev.vars.example`. Also set the public `CLOUDINARY_CLOUD_NAME` and `CLOUDINARY_API_KEY` in `wrangler.jsonc` (and `.dev.vars` to override locally). Without them image upload is hidden. Turnstile is enforced only when `TURNSTILE_SITE_KEY` is set (it is public, set in `wrangler.jsonc`).
+`.dev.vars` (ignored by git): `APP_URL=http://localhost:5173`, `BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY` (Cloudflare's test secret `1x0000000000000000000000000000000AA` works locally), `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; copy `.dev.vars.example`. Also set `CLOUDINARY_CLOUD_NAME` in `wrangler.jsonc`. Without them image upload is hidden. Turnstile is enforced only when `TURNSTILE_SITE_KEY` is set (it is public, set in `wrangler.jsonc`).
 
 Make an admin or staff user by registering, then: `npx wrangler d1 execute tickets --local --command "UPDATE user SET role='admin' WHERE email='you@example.com'"` (use `--remote` in production).
 
@@ -42,7 +42,7 @@ Last recorded results on this working tree: Vitest **70 passed**; Playwright **4
 ![Check-in](docs/screenshots/check-in-duplicate.png)
 
 ## Deployment
-Config is in `wrangler.jsonc` (D1 database `tickets`, custom domain `tickets.swarooppatil.com`). Set secrets with `npx wrangler secret put <NAME>` for `BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY`, `CLOUDINARY_API_SECRET`; apply migrations with `npm run db:migrate:remote`; then `npm run deploy`. Images are uploaded browser-to-Cloudinary using parameters the Worker signs; the Worker then accepts only URLs in this event's folder of the configured cloud. Until Cloudinary is configured, events show generated date posters.
+Config is in `wrangler.jsonc` (D1 database `tickets`, custom domain `tickets.swarooppatil.com`). Set secrets with `npx wrangler secret put <NAME>` for `BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; apply migrations with `npm run db:migrate:remote`; then `npm run deploy`. Images are uploaded browser-to-Cloudinary using parameters the Worker signs; the Worker then accepts only URLs in this event's folder of the configured cloud. Until Cloudinary is configured, events show generated date posters.
 
 ## Delivery status
 Not yet done: production deployment and smoke test, GitHub Actions CI/CD, ESLint/formatting setup, `prompts/` export of every AI session, public repository or git bundle. Deadline: 10:00 PM IST, 13 Dec 2026.

@@ -22,9 +22,8 @@
   "vars": {
     "APP_URL": "https://tickets.swarooppatil.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGtVrDEqa0_ezaY3",
-    // Public Cloudinary identifiers; the API secret is a Worker secret (CLOUDINARY_API_SECRET).
-    "CLOUDINARY_CLOUD_NAME": "",
-    "CLOUDINARY_API_KEY": ""
+    // The cloud name appears in every image URL. CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are Worker secrets.
+    "CLOUDINARY_CLOUD_NAME": ""
   },
   "observability": { "enabled": true }
 }
