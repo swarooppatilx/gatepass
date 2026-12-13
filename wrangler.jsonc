@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tickets",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tickets",
+      "database_id": "25498621-a051-4da5-b33e-4271c9c887be",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "tickets-event-images" }],
+  "vars": {
+    "APP_URL": "https://tickets.swarooppatil.com",
+    "TURNSTILE_SITE_KEY": ""
+  },
+  "observability": { "enabled": true }
+}

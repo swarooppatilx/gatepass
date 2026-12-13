@@ -1,0 +1,23 @@
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig(async () => {
+  const migrations = await readD1Migrations("./migrations");
+  return {
+    plugins: [
+      cloudflareTest({
+        wrangler: { configPath: "./wrangler.jsonc" },
+        miniflare: {
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            // Fixed test-only secrets; real ones live in Worker secrets / .dev.vars.
+            BETTER_AUTH_SECRET: "test-better-auth-secret-0123456789abcdef",
+            TICKET_SECRET: "test-ticket-hmac-secret-0123456789abcdef",
+            TURNSTILE_SECRET_KEY: "",
+          },
+        },
+      }),
+    ],
+    test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/setup.ts"] },
+  };
+});
