@@ -5,12 +5,15 @@ export const ORIGIN = env.APP_URL;
 type Init = { method?: string; body?: unknown; cookie?: string; headers?: Record<string, string> };
 
 /** Calls the real Worker (routing, middleware, Better Auth) exactly as a browser would. */
+let ipCounter = 0;
 export async function api(path: string, { method = "GET", body, cookie, headers = {} }: Init = {}) {
   const res = await exports.default.fetch(
     new Request(new URL(path, ORIGIN), {
       method,
       headers: {
         origin: ORIGIN,
+        // A distinct client IP per call keeps Better Auth's per-IP rate limiter out of unrelated tests.
+        "cf-connecting-ip": `10.${(++ipCounter >> 16) & 255}.${(ipCounter >> 8) & 255}.${ipCounter & 255}`,
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
         ...(cookie ? { cookie } : {}),
         ...headers,

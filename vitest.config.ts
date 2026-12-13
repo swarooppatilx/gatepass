@@ -14,6 +14,8 @@ export default defineConfig(async () => {
             BETTER_AUTH_SECRET: "test-better-auth-secret-0123456789abcdef",
             TICKET_SECRET: "test-ticket-hmac-secret-0123456789abcdef",
             TURNSTILE_SECRET_KEY: "",
+            TURNSTILE_SITE_KEY: "",
+            APP_URL: "https://tickets.swarooppatil.com",
           },
         },
       }),
