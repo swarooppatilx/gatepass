@@ -1,10 +1,12 @@
 import { Button, Empty, Input, Loader, Pagination, Select, Tabs, Text } from "@cloudflare/kumo";
 import { CalendarXIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { CATEGORIES } from "../../shared/schemas";
+import type { EventDto } from "../../shared/types";
 import { EventCard } from "../components/EventCard";
-import { CATEGORY_LABEL } from "../lib/format";
+import { Poster } from "../components/Poster";
+import { CATEGORY_LABEL, formatDateTime, formatPrice } from "../lib/format";
 import { useEvents } from "../lib/queries";
 
 const PER_PAGE = 9;
@@ -63,21 +65,27 @@ export function Home() {
   const { data, isPending, isError, refetch, isPlaceholderData } = useEvents(params.toString());
   const filtered = Boolean(q || sort !== "date" || category !== "all" || price !== "any" || from || to);
 
+  // The soonest upcoming event, only when browsing unfiltered, so it is never at odds with the search above it.
+  const nextUp = !filtered && page === 1 ? data?.events.find((e) => !e.started && !e.soldOut) : undefined;
+
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4 pt-2">
-        <h1 className="text-3xl font-bold tracking-tight max-w-2xl text-balance">Find your next night out.</h1>
-        <Text variant="secondary">Concerts, conferences, matches and more. Book in seconds, walk in with a QR code.</Text>
-        <div className="max-w-xl">
-          <Input
-            aria-label="Search events"
-            placeholder="Search by event name, venue or code"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            size="lg"
-            className="w-full"
-          />
+      <section className="grid items-center gap-6 pt-2 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
+        <div className="flex flex-col gap-4">
+          <h1 className="max-w-2xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">Find your next night out.</h1>
+          <Text variant="secondary">Concerts, conferences, matches and more. Book in seconds, walk in with a QR code.</Text>
+          <div className="max-w-xl">
+            <Input
+              aria-label="Search events"
+              placeholder="Search by event name, venue or code"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              size="lg"
+              className="w-full"
+            />
+          </div>
         </div>
+        {nextUp && <NextUp event={nextUp} />}
       </section>
 
       <section aria-label="Filters" className="flex flex-col gap-4">
@@ -90,16 +98,15 @@ export function Home() {
           />
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-44">
+          <div className="w-[calc(50%-0.375rem)] sm:w-44">
             <Input label="From" type="date" value={from} onChange={(e) => update({ from: e.target.value })} />
           </div>
-          <div className="w-44">
+          <div className="w-[calc(50%-0.375rem)] sm:w-44">
             <Input label="To" type="date" value={to} min={from || undefined} onChange={(e) => update({ to: e.target.value })} />
           </div>
           <div className="w-48">
             <Select
               label="Price"
-              hideLabel={false}
               value={price}
               onValueChange={(v) => update({ price: String(v) })}
               items={Object.fromEntries(Object.entries(PRICE_BANDS).map(([k, b]) => [k, b.label]))}
@@ -108,7 +115,6 @@ export function Home() {
           <div className="w-48">
             <Select
               label="Sort by"
-              hideLabel={false}
               value={sort}
               onValueChange={(v) => update({ sort: String(v) === "date" ? "" : String(v) })}
               items={{ date: "Soonest first", price_asc: "Price: low to high", price_desc: "Price: high to low" }}
@@ -161,5 +167,23 @@ export function Home() {
         )}
       </section>
     </div>
+  );
+}
+
+function NextUp({ event }: { event: EventDto }) {
+  return (
+    <Link
+      to={`/events/${event.id}`}
+      className="group relative block aspect-video overflow-hidden rounded-2xl ring-1 ring-kumo-hairline focus-visible:outline-2"
+    >
+      <Poster event={event} className="transition-transform duration-300 group-hover:scale-[1.02]" />
+      <div className="absolute inset-x-0 bottom-0 bg-kumo-contrast/80 p-4 text-kumo-inverse">
+        <p className="text-xs font-semibold tracking-[0.15em] uppercase">Next up</p>
+        <p className="mt-1 text-lg leading-tight font-semibold">{event.name}</p>
+        <p className="mt-1 hidden text-sm sm:block">
+          {formatDateTime(event.startsAt)} · {event.venue} · {formatPrice(event.pricePaise)}
+        </p>
+      </div>
+    </Link>
   );
 }

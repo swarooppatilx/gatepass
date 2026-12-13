@@ -1,6 +1,7 @@
 import { Banner, Empty, LinkButton, Loader, Text } from "@cloudflare/kumo";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { CancelBookingButton, canCancel } from "../components/CancelBooking";
+import { Poster } from "../components/Poster";
 import { TicketPass } from "../components/TicketPass";
 import { errorMessage } from "../lib/api";
 import { formatDateTime, formatPrice } from "../lib/format";
@@ -33,6 +34,9 @@ export function BookingDetail() {
           description="Show a QR code below at the gate. Each pass admits one person, once."
         />
       )}
+      <div className="h-40 overflow-hidden rounded-xl sm:h-52">
+        <Poster event={booking.event} />
+      </div>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-3xl font-bold tracking-tight">{booking.event.name}</h1>

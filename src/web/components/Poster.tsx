@@ -29,11 +29,24 @@ const THEME: Record<string, { surface: string; ink: string; icon: ComponentType<
 // Cloudinary serves a resized, auto-format/quality rendition when transformations are inserted after /upload/.
 const optimized = (url: string) => url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_900/");
 
+function DateChip({ startsAt }: { startsAt: string }) {
+  const { day, month } = dayMonth(startsAt);
+  return (
+    <div className="absolute top-3 left-3 rounded-lg bg-kumo-base px-2.5 py-1.5 text-center leading-none text-kumo-default shadow-sm">
+      <div className="text-lg font-bold">{day}</div>
+      <div className="mt-0.5 text-[10px] font-semibold tracking-[0.15em]">{month}</div>
+    </div>
+  );
+}
+
 /** Event artwork: the uploaded image when there is one, otherwise a typographic date poster. */
 export function Poster({ event, className }: { event: Pick<EventDto, "name" | "category" | "startsAt" | "imageUrl">; className?: string }) {
   if (event.imageUrl) {
     return (
-      <img src={optimized(event.imageUrl)} alt="" loading="lazy" decoding="async" className={cn("size-full object-cover", className)} />
+      <div className={cn("relative size-full overflow-hidden", className)}>
+        <img src={optimized(event.imageUrl)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        <DateChip startsAt={event.startsAt} />
+      </div>
     );
   }
   const theme = THEME[event.category] ?? THEME[FALLBACK];

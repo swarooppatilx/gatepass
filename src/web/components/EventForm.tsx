@@ -86,7 +86,7 @@ export function EventForm({
         control={control}
         name="category"
         render={({ field }) => (
-          <Select label="Category" hideLabel={false} value={field.value} onValueChange={(v) => field.onChange(v)} items={CATEGORY_LABEL} />
+          <Select label="Category" value={field.value} onValueChange={(v) => field.onChange(v)} items={CATEGORY_LABEL} />
         )}
       />
       <Input label="Starts" type="datetime-local" error={e.startsAt?.message} {...register("startsAt")} />

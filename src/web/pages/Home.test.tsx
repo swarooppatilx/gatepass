@@ -20,8 +20,10 @@ describe("Home discovery", () => {
         ]),
     });
     renderAt("/", "/", <Home />);
-    expect(await screen.findByText("Sunset Sessions")).toBeTruthy();
-    expect(screen.getByText("Sample")).toBeTruthy();
+    // The soonest bookable event is featured in the hero as well as listed.
+    expect(await screen.findAllByText("Sunset Sessions")).toHaveLength(2);
+    expect(screen.getByText("Next up")).toBeTruthy();
+    expect(screen.getAllByText("Sample").length).toBeGreaterThan(0);
     expect(screen.getByText("Sold out")).toBeTruthy();
     expect(screen.getByText("4 left")).toBeTruthy();
   });
@@ -29,11 +31,18 @@ describe("Home discovery", () => {
   it("sends the search text and category to the API (server-side filtering)", async () => {
     const calls = mockApi({ "GET /api/me": () => ({ json: { user: null } }), "GET /api/events/search": () => page() });
     renderAt("/", "/", <Home />);
-    await screen.findByText("Sunset Sessions");
+    await screen.findAllByText("Sunset Sessions");
     await userEvent.type(screen.getByLabelText("Search events"), "jazz");
     await waitFor(() => expect(calls.some((c) => c.path.includes("q=jazz"))).toBe(true));
     await userEvent.click(screen.getByRole("tab", { name: "Sports" }));
     await waitFor(() => expect(calls.some((c) => c.path.includes("category=sports"))).toBe(true));
+  });
+
+  it("drops the Next up banner while filters are active", async () => {
+    mockApi({ "GET /api/me": () => ({ json: { user: null } }), "GET /api/events/search": () => page() });
+    renderAt("/?category=concert", "/", <Home />);
+    expect(await screen.findByText("Sunset Sessions")).toBeTruthy();
+    expect(screen.queryByText("Next up")).toBeNull();
   });
 
   it("shows an empty state with a way to clear filters", async () => {

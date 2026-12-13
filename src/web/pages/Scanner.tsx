@@ -92,7 +92,6 @@ export function Scanner() {
       <h1 className="text-3xl font-bold tracking-tight">Check-in</h1>
       <Select
         label="Event"
-        hideLabel={false}
         value={eventId}
         onValueChange={(v) => {
           setSp({ event: String(v) }, { replace: true });

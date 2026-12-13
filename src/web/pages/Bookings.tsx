@@ -3,6 +3,7 @@ import { TicketIcon } from "@phosphor-icons/react";
 import { useNavigate } from "react-router";
 import type { BookingDto } from "../../shared/types";
 import { CancelBookingButton, canCancel } from "../components/CancelBooking";
+import { Poster } from "../components/Poster";
 import { errorMessage } from "../lib/api";
 import { formatDateTime, formatPrice } from "../lib/format";
 import { useBookings } from "../lib/queries";
@@ -51,7 +52,10 @@ export function Bookings() {
       ) : (
         <ul className="flex flex-col divide-y divide-kumo-hairline overflow-hidden rounded-xl bg-kumo-base ring ring-kumo-hairline">
           {data.map((b) => (
-            <li key={b.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <li key={b.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+              <div className="h-28 shrink-0 overflow-hidden rounded-lg sm:h-20 sm:w-36">
+                <Poster event={b.event} />
+              </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-semibold leading-snug truncate">{b.event.name}</h2>
