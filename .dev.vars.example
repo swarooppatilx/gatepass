@@ -9,3 +9,5 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 CLOUDINARY_API_SECRET=
 CLOUDINARY_API_KEY=
 RESEND_API_KEY=
+# wrangler.jsonc turns email verification on; blank it here so local sign-up and the e2e suite work without a mail key.
+REQUIRE_EMAIL_VERIFICATION=

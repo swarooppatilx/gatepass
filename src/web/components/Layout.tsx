@@ -16,7 +16,7 @@ export function Layout() {
   async function signOut() {
     await api("/api/auth/sign-out", { method: "POST", body: {} });
     qc.clear();
-    navigate("/");
+    navigate("/", { replace: true });
   }
 
   const go = (to: string) => (e: React.MouseEvent) => {
@@ -64,7 +64,10 @@ export function Layout() {
             <Loader size="sm" />
           ) : user ? (
             <div className="flex items-center gap-2">
-              <span className="hidden text-sm text-kumo-subtle sm:inline">{user.name}</span>
+              <NavLink to="/account" className={navClass}>
+                <span className="hidden sm:inline">{user.name}</span>
+                <span className="sm:hidden">Account</span>
+              </NavLink>
               <Button variant="ghost" size="sm" icon={SignOutIcon} onClick={signOut}>
                 Sign out
               </Button>

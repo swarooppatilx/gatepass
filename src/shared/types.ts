@@ -1,7 +1,7 @@
 import type { Category } from "./schemas";
 
 export type Role = "user" | "staff" | "admin";
-export type SessionUser = { id: string; name: string; email: string; role: Role };
+export type SessionUser = { id: string; name: string; email: string; role: Role; emailVerified: boolean };
 
 export type EventDto = {
   id: string;

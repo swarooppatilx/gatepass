@@ -16,7 +16,20 @@ type Shell = (c: Ctx) => Promise<string>;
 
 const DAY = 86_400_000;
 const FILTER_KEYS = ["q", "category", "price", "from", "to", "sort", "page"];
-const PRIVATE_PATHS = ["/login", "/register", "/bookings", "/bookings/*", "/admin", "/admin/*", "/scan"];
+const PRIVATE_PATHS = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/email-verified",
+  "/account",
+  "/account/*",
+  "/bookings",
+  "/bookings/*",
+  "/admin",
+  "/admin/*",
+  "/scan",
+];
 // shortcut: one sitemap file holds at most 50,000 URLs; switch to a sitemap index well before that many events exist.
 const SITEMAP_EVENT_LIMIT = 49_000;
 
@@ -161,6 +174,10 @@ export function createPagesApp(getShell: Shell) {
       "Disallow: /scan",
       "Disallow: /login",
       "Disallow: /register",
+      "Disallow: /forgot-password",
+      "Disallow: /reset-password",
+      "Disallow: /email-verified",
+      "Disallow: /account",
       "",
       `Sitemap: ${origin(c)}/sitemap.xml`,
       "",

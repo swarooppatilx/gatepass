@@ -60,3 +60,7 @@ export const checkInSchema = z.object({
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type SearchParams = z.infer<typeof searchSchema>;
+
+/** Length is what matters for password strength; the server enforces the same limits Better Auth is configured with. */
+export const MIN_PASSWORD_LENGTH = 10;
+export const MAX_PASSWORD_LENGTH = 128;

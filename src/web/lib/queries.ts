@@ -18,7 +18,9 @@ export function useMe() {
   return useQuery({
     queryKey: keys.me,
     queryFn: async () => (await api<{ user: SessionUser | null }>("/api/me")).user,
-    staleTime: 60_000,
+    staleTime: 30_000,
+    // Another tab may have signed out or revoked this session; checking on focus keeps this one honest.
+    refetchOnWindowFocus: "always",
   });
 }
 

@@ -2,14 +2,13 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { waitUntil } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../shared/schemas";
 import * as schema from "./db/schema";
 import { existingAccountMail, passwordChangedMail, passwordResetMail, sendEmail, verificationMail } from "./services/email";
 import { securityLog } from "./security-log";
 
 // Better Auth is cheap to construct but env is only known per request; cache per env object.
 const cache = new WeakMap<object, ReturnType<typeof build>>();
-
-export const MIN_PASSWORD_LENGTH = 10;
 
 function build(env: Env) {
   return betterAuth({
@@ -29,9 +28,9 @@ function build(env: Env) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
-      maxPasswordLength: 128,
-      // Without a mail provider nobody could ever receive the link, so verification is only enforced when one is configured.
-      requireEmailVerification: Boolean(env.RESEND_API_KEY),
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
+      // An explicit switch rather than "a mail key exists": a lost secret must not silently turn verification off.
+      requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === "true",
       resetPasswordTokenExpiresIn: 3600,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => sendEmail(env, passwordResetMail(user, url)),

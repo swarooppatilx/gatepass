@@ -1,0 +1,96 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockApi } from "../test/render";
+import { Account } from "./Account";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const user = (over = {}) => ({ id: "u1", name: "Asha Rao", email: "asha@example.com", role: "user", emailVerified: true, ...over });
+const sessions = [
+  {
+    token: "tok-here",
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0 Safari/537.36",
+    createdAt: "2026-12-13T08:00:00Z",
+    expiresAt: "2026-12-20T08:00:00Z",
+    ipAddress: null,
+  },
+  {
+    token: "tok-phone",
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1",
+    createdAt: "2026-12-12T08:00:00Z",
+    expiresAt: "2026-12-19T08:00:00Z",
+    ipAddress: null,
+  },
+];
+const base = (me = user()) => ({
+  "GET /api/me": () => ({ json: { user: me } }),
+  "GET /api/config": () => ({ json: { turnstileSiteKey: "" } }),
+  "GET /api/auth/get-session": () => ({ json: { session: { token: "tok-here" }, user: me } }),
+  "GET /api/auth/list-sessions": () => ({ json: sessions }),
+});
+
+function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <Account />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("account security", () => {
+  it("lists devices, marks this one, and signs another one out by its own token", async () => {
+    const calls = mockApi({ ...base(), "POST /api/auth/revoke-session": () => ({ json: { status: true } }) });
+    show();
+    expect(await screen.findByText("Chrome on Linux")).toBeTruthy();
+    expect(screen.getByText("This device")).toBeTruthy();
+    expect(screen.getByText("Safari on iOS")).toBeTruthy();
+    // Only other devices can be signed out from the list; this one has the sign-out button in the header.
+    expect(screen.queryByRole("button", { name: "Sign out Chrome on Linux" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out Safari on iOS" }));
+    await waitFor(() => expect(calls.find((c) => c.path === "/api/auth/revoke-session")?.body).toEqual({ token: "tok-phone" }));
+  });
+
+  it("shows verification status and offers a resend only when unverified", async () => {
+    mockApi(base(user({ emailVerified: false })));
+    show();
+    expect(await screen.findByText("Not verified")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resend email" })).toBeTruthy();
+  });
+
+  it("does not offer a resend for a verified account", async () => {
+    mockApi(base());
+    show();
+    expect(await screen.findByText("Verified")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Resend email" })).toBeNull();
+  });
+
+  it("checks the new password length and difference before calling the API", async () => {
+    const calls = mockApi(base());
+    show();
+    await userEvent.type(await screen.findByLabelText("Current password"), "old-password-here");
+    await userEvent.type(screen.getByLabelText("New password", { exact: true }), "short");
+    await userEvent.click(screen.getByRole("button", { name: "Update password" }));
+    expect(await screen.findByText("Use at least 10 characters")).toBeTruthy();
+    expect(calls.some((c) => c.path === "/api/auth/change-password")).toBe(false);
+  });
+
+  it("sends the change, asks to sign out other devices by default, and confirms", async () => {
+    const calls = mockApi({ ...base(), "POST /api/auth/change-password": () => ({ json: { user: {} } }) });
+    show();
+    await userEvent.type(await screen.findByLabelText("Current password"), "old-password-here");
+    await userEvent.type(screen.getByLabelText("New password", { exact: true }), "a-brand-new-password");
+    await userEvent.click(screen.getByRole("button", { name: "Update password" }));
+    expect(await screen.findByText(/Password changed/)).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/auth/change-password")?.body).toEqual({
+      currentPassword: "old-password-here",
+      newPassword: "a-brand-new-password",
+      revokeOtherSessions: true,
+    });
+  });
+});

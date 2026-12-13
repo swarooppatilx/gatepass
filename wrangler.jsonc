@@ -8,7 +8,7 @@
     "directory": "./dist/client",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/", "/events", "/events/*", "/categories/*", "/cities/*", "/login", "/register", "/bookings", "/bookings/*", "/admin", "/admin/*", "/scan", "/sitemap.xml", "/robots.txt"]
+    "run_worker_first": ["/api/*", "/", "/events", "/events/*", "/categories/*", "/cities/*", "/login", "/register", "/forgot-password", "/reset-password", "/email-verified", "/account", "/account/*", "/bookings", "/bookings/*", "/admin", "/admin/*", "/scan", "/sitemap.xml", "/robots.txt"]
   },
   "d1_databases": [
     {
@@ -25,7 +25,9 @@
     // The cloud name appears in every image URL. CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are Worker secrets.
     "CLOUDINARY_CLOUD_NAME": "qal3y7tg",
     // Sender for booking emails; its domain must be verified in Resend. RESEND_API_KEY is a Worker secret.
-    "RESEND_FROM": "Gatepass <tickets@swarooppatil.com>"
+    "RESEND_FROM": "Gatepass <tickets@swarooppatil.com>",
+    // New accounts must confirm their email before they can sign in. Leave unset locally if you have no mail key.
+    "REQUIRE_EMAIL_VERIFICATION": "true"
   },
   "observability": { "enabled": true }
 }

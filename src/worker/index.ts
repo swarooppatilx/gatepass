@@ -140,8 +140,8 @@ app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KE
 app.get("/api/me", async (c) => {
   const session = await getAuth(c.env).api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ user: null });
-  const { id, name, email } = session.user;
-  return c.json({ user: { id, name, email, role: (session.user as { role?: Role }).role ?? "user" } });
+  const { id, name, email, emailVerified } = session.user;
+  return c.json({ user: { id, name, email, emailVerified, role: (session.user as { role?: Role }).role ?? "user" } });
 });
 
 // The built SPA shell, which the pages app fills with per-page tags and content.
