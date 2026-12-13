@@ -212,7 +212,7 @@ Sample-event photos are from [Unsplash](https://unsplash.com) and used under the
 
 **Limitations and mistakes caught during verification:** it first used a deprecated Workers test package and a Vite plugin major version that no longer reads `wrangler.jsonc`; it assumed R2 was available on the account (it was not); its first Cloudinary design trusted a client-supplied URL, which was replaced by server-side asset verification; several E2E failures came from rate limiting and Turnstile configuration rather than product bugs, and one CI-only failure came from a test selector that matched two links once the home page featured the next event; the avatar library version it first picked had no Sprouts style, so it moved to a newer one; and it could not verify stock-photo licences by itself, so the photos were chosen from Unsplash in a real browser and are credited above. Commits before the formatting change used one blank line, not two, before the co-author trailer.
 
-The conversation export for this project is in `prompts/`: Claude Code's own session file in its original JSONL format, with credentials and personal identifiers removed.
+The conversation export for this project is in `prompts/`: Claude Code's own session file in its original JSONL format. Credentials, account and session identifiers, email addresses and local paths were removed or masked, every UUID is replaced by a stable stand-in so message links still line up, and embedded screenshots are replaced by a placeholder.
 
 ## Status
 
