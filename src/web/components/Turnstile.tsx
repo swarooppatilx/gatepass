@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 type TurnstileApi = {
   render: (el: HTMLElement, opts: { sitekey: string; callback: (t: string) => void; "expired-callback": () => void; "error-callback": () => void }) => string;
   remove: (id: string) => void;
+  reset: () => void;
 };
 declare global {
   interface Window {

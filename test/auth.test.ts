@@ -44,7 +44,7 @@ describe("authentication", () => {
   });
 
   it("serves the current user only with a valid session, including role", async () => {
-    expect((await api("/api/me")).status).toBe(401);
+    expect((await api("/api/me")).json).toEqual({ user: null });
     const admin = await signUp("admin");
     const me = await api("/api/me", { cookie: admin.cookie });
     expect(me.status).toBe(200);

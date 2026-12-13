@@ -31,9 +31,9 @@ export function EventCard({ event }: { event: EventDto }) {
             <AvailabilityBadge event={event} />
           </div>
         </div>
-        <Text variant="heading3" as="h3">
+        <h3 className="text-lg font-semibold leading-snug">
           {event.name}
-        </Text>
+        </h3>
         <div className="flex flex-col gap-1 text-kumo-subtle">
           <Text variant="secondary" size="sm">
             {formatDateTime(event.startsAt)}

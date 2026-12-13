@@ -23,9 +23,9 @@ export function BookingDetail() {
       )}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Text variant="heading1" as="h1">
+          <h1 className="text-3xl font-bold tracking-tight">
             {booking.event.name}
-          </Text>
+          </h1>
           <BookingStatus booking={booking} />
         </div>
         <Text variant="secondary">

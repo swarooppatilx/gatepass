@@ -42,15 +42,15 @@ export function TicketPass({ ticket, booking, index }: { ticket: TicketDto; book
             Pass {index + 1} of {booking.quantity}
           </Text>
         </div>
-        <Text variant="heading3" as="h3">
+        <h3 className="text-lg font-semibold leading-snug">
           {booking.event.name}
-        </Text>
+        </h3>
         <Text variant="secondary" size="sm">
           {formatDateTime(booking.event.startsAt)} · {booking.event.venue}
         </Text>
-        <Text variant="mono-secondary" size="xs" className="mt-auto">
+        <span className="font-mono text-xs text-kumo-subtle mt-auto">
           {ticket.id.slice(0, 8).toUpperCase()}
-        </Text>
+        </span>
         {ticket.checkedInAt && (
           <Text variant="secondary" size="xs">
             Used {formatDateTime(ticket.checkedInAt)}

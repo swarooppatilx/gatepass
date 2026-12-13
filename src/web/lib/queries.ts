@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AttendeeTicket, BookingDto, CheckInResult, EventDto, EventOverview, EventPage, SessionUser } from "../../shared/types";
-import { ApiError, api } from "./api";
+import { api } from "./api";
 
 export const keys = {
   me: ["me"] as const,
@@ -12,18 +12,11 @@ export const keys = {
   attendees: (id: string) => ["attendees", id] as const,
 };
 
-/** null = signed out. A 401 is an expected state, not an error. */
+/** null = signed out. */
 export function useMe() {
   return useQuery({
     queryKey: keys.me,
-    queryFn: async () => {
-      try {
-        return (await api<{ user: SessionUser }>("/api/me")).user;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
-      }
-    },
+    queryFn: async () => (await api<{ user: SessionUser | null }>("/api/me")).user,
     staleTime: 60_000,
   });
 }

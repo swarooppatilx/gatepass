@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { CreateEventInput, SearchParams, UpdateEventInput } from "../../shared/schemas";
 import type { EventDto } from "../../shared/types";
@@ -125,4 +125,16 @@ export async function deleteEvent(env: Env, id: string) {
     throw err;
   }
   if (event.imageKey) await env.IMAGES.delete(event.imageKey);
+}
+
+/** Events the gate can still admit for: started less than `windowMs` ago, or in the future. */
+export async function listAdmissionEvents(env: Env, windowMs: number, now = Date.now()) {
+  const rows = await drizzle(env.DB).select().from(events).where(gt(events.startsAt, now - windowMs)).orderBy(asc(events.startsAt)).limit(100);
+  return rows.map((r) => toEventDto(r, now));
+}
+
+/** Admin view: every event regardless of date, newest first. */
+export async function listAllEvents(env: Env, now = Date.now()) {
+  const rows = await drizzle(env.DB).select().from(events).orderBy(desc(events.startsAt)).limit(200);
+  return rows.map((r) => toEventDto(r, now));
 }

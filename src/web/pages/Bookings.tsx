@@ -19,9 +19,9 @@ export function Bookings() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Text variant="heading1" as="h1">
+      <h1 className="text-3xl font-bold tracking-tight">
         My tickets
-      </Text>
+      </h1>
       {isPending ? (
         <div className="flex justify-center py-20"><Loader size="lg" /></div>
       ) : error ? (
@@ -34,7 +34,7 @@ export function Bookings() {
             <li key={b.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <Text variant="heading3" as="h2" truncate>{b.event.name}</Text>
+                  <h2 className="text-lg font-semibold leading-snug truncate">{b.event.name}</h2>
                   <BookingStatus booking={b} />
                 </div>
                 <Text variant="secondary" size="sm">

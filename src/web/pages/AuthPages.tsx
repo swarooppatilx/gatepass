@@ -38,7 +38,7 @@ function AuthForm({ mode }: { mode: Mode }) {
       navigate(from, { replace: true });
     } catch (e) {
       setError(errorMessage(e));
-      window.turnstile?.reset?.();
+      window.turnstile?.reset();
     }
   }
 
@@ -46,9 +46,9 @@ function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-6 py-8">
       <div className="flex flex-col gap-1">
-        <Text variant="heading1" as="h1">
+        <h1 className="text-3xl font-bold tracking-tight">
           {isLogin ? "Welcome back" : "Create your account"}
-        </Text>
+        </h1>
         <Text variant="secondary">{isLogin ? "Sign in to see your tickets." : "Book events and keep every ticket in one place."}</Text>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>

@@ -58,9 +58,9 @@ export function EventDetail() {
             <AvailabilityBadge event={event} />
             {event.isSeed && <Text variant="secondary" size="xs">Sample event</Text>}
           </div>
-          <Text variant="heading1" as="h1">
+          <h1 className="text-3xl font-bold tracking-tight">
             {event.name}
-          </Text>
+          </h1>
           <div className="flex flex-col gap-1.5 text-kumo-strong">
             <span className="flex items-center gap-2">
               <CalendarBlankIcon className="size-5 text-kumo-subtle" aria-hidden />
@@ -72,18 +72,18 @@ export function EventDetail() {
             </span>
           </div>
           {event.description && <p className="max-w-prose whitespace-pre-line text-kumo-strong">{event.description}</p>}
-          <Text variant="mono-secondary" size="xs">
+          <span className="font-mono text-xs text-kumo-subtle">
             Event code {event.code}
-          </Text>
+          </span>
         </div>
       </div>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <div className="flex flex-col gap-4 rounded-xl bg-kumo-base p-5 ring ring-kumo-hairline">
           <div className="flex items-baseline justify-between">
-            <Text variant="heading2" as="p">
+            <p className="text-2xl font-semibold">
               {formatPrice(event.pricePaise)}
-            </Text>
+            </p>
             <Text variant="secondary" size="sm">
               per ticket
             </Text>

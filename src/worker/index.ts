@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { getAuth } from "./auth";
 import { AppError } from "./errors";
-import { type AppEnv, requireUser } from "./middleware";
+import type { Role } from "../shared/types";
+import type { AppEnv } from "./middleware";
 import { imageServe, imageUpload } from "./routes/images";
 import { admin, checkIn, tickets } from "./routes/tickets";
 import bookings from "./routes/bookings";
@@ -50,6 +51,12 @@ app.route("/api/tickets", tickets);
 app.route("/api/admin", admin);
 // Public, non-secret runtime config for the SPA (Turnstile site keys are meant to be public).
 app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KEY }));
-app.get("/api/me", requireUser, (c) => c.json({ user: c.var.user }));
+// Signed-out is a normal state for the SPA, so this answers 200 with null rather than a 401 that logs as a browser error.
+app.get("/api/me", async (c) => {
+  const session = await getAuth(c.env).api.getSession({ headers: c.req.raw.headers });
+  if (!session) return c.json({ user: null });
+  const { id, name, email } = session.user;
+  return c.json({ user: { id, name, email, role: (session.user as { role?: Role }).role ?? "user" } });
+});
 
 export default app;

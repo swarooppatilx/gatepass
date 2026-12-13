@@ -64,9 +64,9 @@ export function Home() {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-4 pt-2">
-        <Text variant="heading1" as="h1" className="max-w-2xl text-balance">
+        <h1 className="text-3xl font-bold tracking-tight max-w-2xl text-balance">
           Find your next night out.
-        </Text>
+        </h1>
         <Text variant="secondary">Concerts, conferences, matches and more. Book in seconds, walk in with a QR code.</Text>
         <div className="max-w-xl">
           <Input
@@ -75,6 +75,7 @@ export function Home() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             size="lg"
+            className="w-full"
           />
         </div>
       </section>
@@ -96,13 +97,7 @@ export function Home() {
             <Input label="To" type="date" value={to} min={from || undefined} onChange={(e) => update({ to: e.target.value })} />
           </div>
           <div className="w-48">
-            <Select label="Price" hideLabel={false} value={price} onValueChange={(v) => update({ price: String(v) })}>
-              {Object.entries(PRICE_BANDS).map(([k, b]) => (
-                <Select.Option key={k} value={k}>
-                  {b.label}
-                </Select.Option>
-              ))}
-            </Select>
+            <Select label="Price" hideLabel={false} value={price} onValueChange={(v) => update({ price: String(v) })} items={Object.fromEntries(Object.entries(PRICE_BANDS).map(([k, b]) => [k, b.label]))} />
           </div>
           {filtered && (
             <Button variant="ghost" onClick={() => setSp({}, { replace: true })}>

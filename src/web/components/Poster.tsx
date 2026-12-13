@@ -7,11 +7,11 @@ import { dayMonth } from "../lib/format";
 // Each category gets one semantic Kumo surface and one icon, so listings without a photo still read as distinct.
 const THEME: Record<string, { surface: string; ink: string; icon: ComponentType<{ className?: string; weight?: "duotone" }> }> = {
   concert: { surface: "bg-kumo-brand", ink: "text-kumo-inverse", icon: MusicNotesIcon },
-  conference: { surface: "bg-kumo-contrast", ink: "text-kumo-inverse", icon: PresentationChartIcon },
+  conference: { surface: "bg-kumo-info", ink: "text-kumo-inverse", icon: PresentationChartIcon },
   sports: { surface: "bg-kumo-success", ink: "text-kumo-inverse", icon: SoccerBallIcon },
   theatre: { surface: "bg-kumo-danger", ink: "text-kumo-inverse", icon: MaskHappyIcon },
   comedy: { surface: "bg-kumo-warning", ink: "text-kumo-inverse", icon: MicrophoneStageIcon },
-  workshop: { surface: "bg-kumo-info", ink: "text-kumo-inverse", icon: WrenchIcon },
+  workshop: { surface: "bg-kumo-recessed", ink: "text-kumo-default", icon: WrenchIcon },
   festival: { surface: "bg-kumo-contrast", ink: "text-kumo-inverse", icon: ConfettiIcon },
 };
 
