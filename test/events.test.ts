@@ -141,3 +141,35 @@ describe("event discovery", () => {
     expect((await api(`/api/events/${e.id}`)).json.event).toMatchObject({ soldOut: true, started: false });
   });
 });
+
+describe("sorting, categories and timestamps", () => {
+  it("sorts by price ascending or descending, defaulting to soonest first", async () => {
+    const admin = await signUp("admin");
+    const d = (h: number) => new Date(Date.now() + h * HOUR).toISOString();
+    await createEvent(admin.cookie, { code: "S-MID", startsAt: d(24), pricePaise: 5000 });
+    await createEvent(admin.cookie, { code: "S-LOW", startsAt: d(48), pricePaise: 1000 });
+    await createEvent(admin.cookie, { code: "S-HIGH", startsAt: d(72), pricePaise: 9000 });
+    const codes = async (qs = "") => (await api(`/api/events/search?${qs}`)).json.events.map((e: { code: string }) => e.code);
+    expect(await codes()).toEqual(["S-MID", "S-LOW", "S-HIGH"]);
+    expect(await codes("sort=price_asc")).toEqual(["S-LOW", "S-MID", "S-HIGH"]);
+    expect(await codes("sort=price_desc")).toEqual(["S-HIGH", "S-MID", "S-LOW"]);
+    expect((await api("/api/events/search?sort=random")).status).toBe(400);
+  });
+
+  it("supports an 'other' category", async () => {
+    const admin = await signUp("admin");
+    await createEvent(admin.cookie, { code: "OTH-1", category: "other" });
+    expect((await api("/api/events/search?category=other")).json.events).toHaveLength(1);
+  });
+
+  it("records creation and last-update timestamps", async () => {
+    const admin = await signUp("admin");
+    const e = await createEvent(admin.cookie, { code: "TS-1" });
+    const first = (await api(`/api/events/${e.id}`)).json.event;
+    expect(first.updatedAt).toBe(first.createdAt);
+    await new Promise((r) => setTimeout(r, 15));
+    const upd = await api(`/api/events/${e.id}`, { method: "PUT", cookie: admin.cookie, body: eventBody({ code: "TS-1", name: "Renamed event" }) });
+    expect(Date.parse(upd.json.event.updatedAt)).toBeGreaterThan(Date.parse(first.createdAt));
+    expect(upd.json.event.createdAt).toBe(first.createdAt);
+  });
+});
