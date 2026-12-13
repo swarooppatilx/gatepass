@@ -36,6 +36,39 @@ describe("EventDetail booking", () => {
     expect(book?.headers.get("idempotency-key")).toMatch(/[0-9a-f-]{36}/);
   });
 
+  it("offers a sticky 'Choose tickets' link while the panel is off-screen, but not for a closed event", async () => {
+    // jsdom has no IntersectionObserver, so the bar's "panel off-screen" state is its default here.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private cb: (e: { intersectionRatio: number }[]) => void) {}
+        observe() {
+          this.cb([{ intersectionRatio: 0 }]);
+        }
+        disconnect() {}
+      },
+    );
+    open();
+    await screen.findByRole("heading", { name: "Sunset Sessions" });
+    expect(screen.getByRole("link", { name: "Choose tickets" }).getAttribute("href")).toBe("#booking");
+  });
+
+  it("shows no sticky bar for a sold-out event", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private cb: (e: { intersectionRatio: number }[]) => void) {}
+        observe() {
+          this.cb([{ intersectionRatio: 0 }]);
+        }
+        disconnect() {}
+      },
+    );
+    open(sampleEvent({ soldOut: true, availableSeats: 0 }));
+    await screen.findByRole("heading", { name: "Sunset Sessions" });
+    expect(screen.queryByRole("link", { name: "Choose tickets" })).toBeNull();
+  });
+
   it("caps the quantity at the seats left", async () => {
     open(sampleEvent({ availableSeats: 2 }));
     await screen.findByRole("heading", { name: "Sunset Sessions" });

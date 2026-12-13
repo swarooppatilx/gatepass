@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { useMe } from "../lib/queries";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium transition ${isActive ? "bg-kumo-tint text-kumo-default" : "text-kumo-subtle hover:text-kumo-default"}`;
+  `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${isActive ? "bg-kumo-tint text-kumo-default" : "text-kumo-subtle hover:text-kumo-default"}`;
 
 export function Layout() {
   const { data: user, isPending } = useMe();
@@ -39,7 +39,8 @@ export function Layout() {
             Gatepass
           </Link>
           <nav aria-label="Main" className="flex flex-1 items-center gap-1">
-            <NavLink to="/" end className={navClass}>
+            {/* The logo already links home, so phones drop this to leave room for the account links. */}
+            <NavLink to="/" end className={(s) => `${navClass(s)} max-sm:hidden`}>
               Discover
             </NavLink>
             {user && (

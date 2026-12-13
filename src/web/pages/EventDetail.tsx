@@ -1,6 +1,6 @@
 import { Banner, Button, Empty, LinkButton, Loader, Text } from "@cloudflare/kumo";
 import { CalendarBlankIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { MAX_TICKETS_PER_BOOKING } from "../../shared/schemas";
 import { CATEGORY_INFO } from "../../shared/categories";
@@ -33,6 +33,19 @@ export function EventDetail() {
   useEffect(() => {
     if (canonicalPath && pathname !== canonicalPath) navigate(canonicalPath, { replace: true });
   }, [canonicalPath, pathname, navigate]);
+  // On phones the booking panel sits below the fold; the sticky bar shows only while the panel itself is off-screen.
+  const panel = useRef<HTMLElement>(null);
+  const [panelVisible, setPanelVisible] = useState(false);
+  const eventId = event?.id;
+  useEffect(() => {
+    if (!eventId || !panel.current || typeof IntersectionObserver === "undefined") return;
+    // "Visible" means the whole panel is on screen: the Book button is at its bottom edge, so a partly shown panel isn't enough.
+    const watcher = new IntersectionObserver(([entry]) => setPanelVisible((entry?.intersectionRatio ?? 0) >= 0.95), {
+      threshold: [0, 0.95, 1],
+    });
+    watcher.observe(panel.current);
+    return () => watcher.disconnect();
+  }, [eventId]);
   usePageMeta(
     event
       ? { ...eventMeta(event, window.location.origin, Date.now()) }
@@ -123,7 +136,7 @@ export function EventDetail() {
         <MoreLikeThis event={event} />
       </div>
 
-      <aside className="lg:sticky lg:top-20 lg:self-start">
+      <aside id="booking" ref={panel} className="scroll-mt-20 lg:sticky lg:top-20 lg:self-start">
         <div className="flex flex-col gap-4 rounded-xl bg-kumo-base p-5 ring ring-kumo-hairline">
           <div className="flex items-baseline justify-between">
             <p className="text-2xl font-semibold">{formatPrice(event.pricePaise)}</p>
@@ -186,6 +199,19 @@ export function EventDetail() {
           )}
         </div>
       </aside>
+      {!closed && !panelVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-kumo-hairline bg-kumo-base px-4 py-3 lg:hidden">
+          <div>
+            <p className="m-0 text-lg font-semibold leading-tight">{formatPrice(event.pricePaise)}</p>
+            <Text variant="secondary" size="xs">
+              per ticket
+            </Text>
+          </div>
+          <LinkButton href="#booking" variant="primary" size="lg">
+            Choose tickets
+          </LinkButton>
+        </div>
+      )}
     </div>
   );
 }
