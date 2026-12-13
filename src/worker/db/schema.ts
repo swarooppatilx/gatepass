@@ -92,9 +92,12 @@ export const events = sqliteTable(
     pricePaise: integer("price_paise").notNull(),
     totalSeats: integer("total_seats").notNull(),
     availableSeats: integer("available_seats").notNull(),
+    // Cloudinary asset id (used for deletion) and its verified delivery URL.
     imageKey: text("image_key"),
+    imageUrl: text("image_url"),
     isSeed: integer("is_seed", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull().default(0),
   },
   (t) => [
     check("events_price_nonneg", sql`${t.pricePaise} >= 0`),

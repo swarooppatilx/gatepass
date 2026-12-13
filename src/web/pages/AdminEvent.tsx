@@ -198,9 +198,9 @@ async function uploadImage(id: string, file: File) {
   form.set("allowed_formats", sig.allowedFormats);
   form.set("signature", sig.signature);
   const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: "POST", body: form });
-  const data = (await res.json().catch(() => null)) as { secure_url?: string; error?: { message?: string } } | null;
-  if (!res.ok || !data?.secure_url) throw new ApiError(res.status, "UPLOAD_FAILED", data?.error?.message ?? "Upload failed");
-  await api(`/api/events/${id}/image`, { method: "PUT", body: { url: data.secure_url } });
+  const data = (await res.json().catch(() => null)) as { secure_url?: string; public_id?: string; error?: { message?: string } } | null;
+  if (!res.ok || !data?.public_id) throw new ApiError(res.status, "UPLOAD_FAILED", data?.error?.message ?? "Upload failed");
+  await api(`/api/events/${id}/image`, { method: "PUT", body: { publicId: data.public_id } });
 }
 
 function BookingsTable({

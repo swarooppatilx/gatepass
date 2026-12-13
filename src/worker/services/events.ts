@@ -4,6 +4,7 @@ import type { CreateEventInput, SearchParams, UpdateEventInput } from "../../sha
 import type { EventDto } from "../../shared/types";
 import { events } from "../db/schema";
 import { AppError } from "../errors";
+import { destroyAsset } from "./cloudinary";
 import { isConstraintError } from "../validate";
 
 type EventRow = typeof events.$inferSelect;
@@ -22,7 +23,7 @@ export function toEventDto(row: EventRow, now = Date.now()): EventDto {
     availableSeats: row.availableSeats,
     soldOut: row.availableSeats === 0,
     started: row.startsAt <= now,
-    imageUrl: row.imageKey, // column holds the validated Cloudinary delivery URL
+    imageUrl: row.imageUrl,
     isSeed: row.isSeed,
   };
 }
@@ -81,6 +82,7 @@ export async function createEvent(env: Env, input: CreateEventInput, now = Date.
       totalSeats: input.totalSeats,
       availableSeats: input.totalSeats,
       createdAt: now,
+      updatedAt: now,
     });
   } catch (err) {
     if (isConstraintError(err, "events.code")) throw codeTaken();
@@ -101,6 +103,7 @@ export async function updateEvent(env: Env, id: string, input: UpdateEventInput)
         category: input.category,
         startsAt: input.startsAt,
         pricePaise: input.pricePaise,
+        updatedAt: Date.now(),
       })
       .where(eq(events.id, id))
       .returning();
@@ -116,7 +119,7 @@ export async function updateEvent(env: Env, id: string, input: UpdateEventInput)
 export async function addSeats(env: Env, id: string, seats: number) {
   const updated = await drizzle(env.DB)
     .update(events)
-    .set({ totalSeats: sql`${events.totalSeats} + ${seats}`, availableSeats: sql`${events.availableSeats} + ${seats}` })
+    .set({ totalSeats: sql`${events.totalSeats} + ${seats}`, availableSeats: sql`${events.availableSeats} + ${seats}`, updatedAt: Date.now() })
     .where(eq(events.id, id))
     .returning();
   if (!updated[0]) throw notFound();
@@ -124,7 +127,7 @@ export async function addSeats(env: Env, id: string, seats: number) {
 }
 
 export async function deleteEvent(env: Env, id: string) {
-  await getEvent(env, id);
+  const event = await getEvent(env, id);
   try {
     await drizzle(env.DB).delete(events).where(eq(events.id, id));
   } catch (err) {
@@ -132,6 +135,18 @@ export async function deleteEvent(env: Env, id: string) {
     if (isConstraintError(err, "FOREIGN KEY")) throw new AppError(409, "EVENT_HAS_BOOKINGS", "Events with bookings cannot be deleted");
     throw err;
   }
+  if (event.imageKey) await destroyAsset(env, event.imageKey);
+}
+
+/** Stores a verified image and reports the asset it replaced so the caller can clean it up. */
+export async function setEventImage(env: Env, id: string, image: { key: string; url: string }) {
+  const previous = await getEvent(env, id);
+  const [updated] = await drizzle(env.DB)
+    .update(events)
+    .set({ imageKey: image.key, imageUrl: image.url, updatedAt: Date.now() })
+    .where(eq(events.id, id))
+    .returning();
+  return { event: updated ?? previous, previousKey: previous.imageKey };
 }
 
 /** Events the gate can still admit for: started less than `windowMs` ago, or in the future. */
