@@ -2,7 +2,7 @@
 
 Discover events, book tickets, receive individual QR passes, and check attendees in at the gate. Built on Cloudflare end to end (Workers, D1, Static Assets, Turnstile) with Cloudinary for event images.
 
-**Live:** https://tickets.swarooppatil.com. The `prompts/` history and a first CI run are not yet in place. See [Delivery status](#delivery-status).
+**Live:** https://tickets.swarooppatil.com.  See [Delivery status](#delivery-status).
 
 ## Features
 - **Attendees:** register/login, browse upcoming events, search (name, venue, code), filter (category, date range, price range) and sort (date, price), book 1–10 tickets, booking history, cancel before the event starts, one digital pass with QR per seat.
@@ -61,7 +61,7 @@ Config is in `wrangler.jsonc` (D1 database `tickets`, custom domain `tickets.swa
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main`: format check and lint (Biome), typecheck, Vitest in the Workers runtime, production build, and a Playwright job. A push to `main` deploys only after those pass: it applies remote D1 migrations, runs `wrangler deploy`, then smoke-tests the live site. Required GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers and D1 edit permissions) and `CLOUDFLARE_ACCOUNT_ID`. 
 
 ## Delivery status
-Production is deployed at the URL above (core pages and the Turnstile gate checked by hand; a full signup on production is still unverified). Not yet done: pushing to GitHub and a first CI run, the `prompts/` export of every AI session, the final test report, and the public repository or git bundle. Deadline: 10:00 PM IST, 13 Dec 2026.
+Production is deployed at the URL above (core pages and the Turnstile gate checked by hand; a full signup on production is still unverified). Not yet done: a signed-in production signup check and the public repository or git bundle. Deadline: 10:00 PM IST, 13 Dec 2026.
 
 ## My AI Usage
 **Tool:** Claude Code (model: Claude Sonnet 5.5), driven from a terminal in this repository.
@@ -72,4 +72,4 @@ Production is deployed at the URL above (core pages and the Turnstile gate check
 
 **Limitations and mistakes caught during verification:** it first used a deprecated Workers test package and a Vite plugin major version that no longer reads `wrangler.jsonc` (both found when installing and building); it assumed R2 was available on the account (it was not); its first Cloudinary design trusted a client-supplied URL, which was replaced by server-side asset verification when checked against the specification; and several E2E failures came from rate limiting and Turnstile configuration rather than product bugs. Commits before the formatting change used one blank line, not two, before the co-author trailer.
 
-The complete, unedited conversation export belongs in `prompts/`; it is not there yet.
+The conversation export for this project is in `prompts/` (Claude Code's own session file, in its original JSONL format).
