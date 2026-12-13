@@ -23,7 +23,7 @@
     "APP_URL": "https://tickets.swarooppatil.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGtVrDEqa0_ezaY3",
     // The cloud name appears in every image URL. CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are Worker secrets.
-    "CLOUDINARY_CLOUD_NAME": ""
+    "CLOUDINARY_CLOUD_NAME": "qal3y7tg"
   },
   "observability": { "enabled": true }
 }
