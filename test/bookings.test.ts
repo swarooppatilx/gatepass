@@ -21,7 +21,13 @@ describe("booking", () => {
     const { user, event } = await setup();
     const res = await book(user.cookie, event.id, 3);
     expect(res.status).toBe(201);
-    expect(res.json.booking).toMatchObject({ eventId: event.id, quantity: 3, unitPricePaise: 25_000, totalPricePaise: 75_000, status: "confirmed" });
+    expect(res.json.booking).toMatchObject({
+      eventId: event.id,
+      quantity: 3,
+      unitPricePaise: 25_000,
+      totalPricePaise: 75_000,
+      status: "confirmed",
+    });
     expect(res.json.booking.tickets).toHaveLength(3);
     expect(await seats(event.id)).toBe(7);
     expect(await count("tickets")).toBe(3);
@@ -29,7 +35,9 @@ describe("booking", () => {
 
   it("requires authentication and an idempotency key", async () => {
     const { user, event } = await setup();
-    expect((await api(`/api/events/${event.id}/book`, { method: "POST", body: { tickets: 1 }, headers: { "idempotency-key": "k" } })).status).toBe(401);
+    expect(
+      (await api(`/api/events/${event.id}/book`, { method: "POST", body: { tickets: 1 }, headers: { "idempotency-key": "k" } })).status,
+    ).toBe(401);
     const noKey = await api(`/api/events/${event.id}/book`, { method: "POST", cookie: user.cookie, body: { tickets: 1 } });
     expect(noKey.status).toBe(400);
     expect(noKey.json.error.code).toBe("IDEMPOTENCY_KEY_REQUIRED");
@@ -60,7 +68,9 @@ describe("booking", () => {
 
   it("rejects booking an event that has started", async () => {
     const { user, event } = await setup();
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 1000, event.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 1000, event.id)
+      .run();
     const res = await book(user.cookie, event.id, 1);
     expect(res.status).toBe(409);
     expect(res.json.error.code).toBe("EVENT_STARTED");
@@ -71,9 +81,16 @@ describe("booking", () => {
     const { admin, user, event } = await setup();
     const booked = await book(user.cookie, event.id, 2);
     const current = (await api(`/api/events/${event.id}`)).json.event;
-    await api(`/api/events/${event.id}`, { method: "PUT", cookie: admin.cookie, body: { ...current, startsAt: current.startsAt, pricePaise: 99_999 } });
+    await api(`/api/events/${event.id}`, {
+      method: "PUT",
+      cookie: admin.cookie,
+      body: { ...current, startsAt: current.startsAt, pricePaise: 99_999 },
+    });
     const mine = await api("/api/bookings/me", { cookie: user.cookie });
-    expect(mine.json.bookings.find((b: { id: string }) => b.id === booked.json.booking.id)).toMatchObject({ unitPricePaise: 25_000, totalPricePaise: 50_000 });
+    expect(mine.json.bookings.find((b: { id: string }) => b.id === booked.json.booking.id)).toMatchObject({
+      unitPricePaise: 25_000,
+      totalPricePaise: 50_000,
+    });
   });
 
   it("is idempotent: a retry returns the same booking and deducts once", async () => {
@@ -103,7 +120,9 @@ describe("booking", () => {
     const { bookTickets } = await import("../src/worker/services/bookings");
     // Force a unique-constraint violation on the second ticket: both get the same credential.
     const dup = async () => ({ credential: "TKT1.same.same", hash: "same-hash" });
-    await expect(bookTickets(env, { userId: user.id, eventId: event.id, quantity: 2, idempotencyKey: "k", issueCredential: dup })).rejects.toThrow();
+    await expect(
+      bookTickets(env, { userId: user.id, eventId: event.id, quantity: 2, idempotencyKey: "k", issueCredential: dup }),
+    ).rejects.toThrow();
     expect(await seats(event.id)).toBe(10);
     expect(await count("bookings")).toBe(0);
     expect(await count("tickets")).toBe(0);
@@ -167,7 +186,9 @@ describe("cancellation", () => {
   it("simultaneous cancellations restore inventory exactly once", async () => {
     const { user, event } = await setup();
     const { json } = await book(user.cookie, event.id, 4);
-    const results = await Promise.all(Array.from({ length: 5 }, () => api(`/api/bookings/${json.booking.id}/cancel`, { method: "POST", cookie: user.cookie })));
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => api(`/api/bookings/${json.booking.id}/cancel`, { method: "POST", cookie: user.cookie })),
+    );
     expect(results.filter((r) => r.status === 200)).toHaveLength(1);
     expect(results.filter((r) => r.status === 409)).toHaveLength(4);
     expect(await seats(event.id)).toBe(10);
@@ -191,7 +212,9 @@ describe("cancellation", () => {
   it("cannot cancel once the event has started", async () => {
     const { user, event } = await setup();
     const { json } = await book(user.cookie, event.id, 2);
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 1000, event.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 1000, event.id)
+      .run();
     const res = await api(`/api/bookings/${json.booking.id}/cancel`, { method: "POST", cookie: user.cookie });
     expect(res.status).toBe(409);
     expect(res.json.error.code).toBe("EVENT_STARTED");

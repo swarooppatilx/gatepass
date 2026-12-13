@@ -37,9 +37,15 @@ events.post("/:id/add-seats", ...adminOnly, async (c) => {
 
 events.post("/:id/book", requireUser, async (c) => {
   const key = c.req.header("idempotency-key");
-  if (!key || key.length > 128) throw new AppError(400, "IDEMPOTENCY_KEY_REQUIRED", "An Idempotency-Key header (max 128 chars) is required");
+  if (!key || key.length > 128)
+    throw new AppError(400, "IDEMPOTENCY_KEY_REQUIRED", "An Idempotency-Key header (max 128 chars) is required");
   const { tickets } = parse(bookSchema, await jsonBody(c.req.raw));
-  const { bookingId, created } = await bookTickets(c.env, { userId: c.var.user.id, eventId: c.req.param("id"), quantity: tickets, idempotencyKey: key });
+  const { bookingId, created } = await bookTickets(c.env, {
+    userId: c.var.user.id,
+    eventId: c.req.param("id"),
+    quantity: tickets,
+    idempotencyKey: key,
+  });
   return c.json({ booking: await getOwnBooking(c.env, c.var.user.id, bookingId) }, created ? 201 : 200);
 });
 

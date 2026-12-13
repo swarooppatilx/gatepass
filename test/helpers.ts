@@ -32,7 +32,10 @@ export async function signUp(role: "user" | "staff" | "admin" = "user") {
   const email = `user${++counter}-${crypto.randomUUID().slice(0, 6)}@example.com`;
   const res = await api("/api/auth/register", { method: "POST", body: { name: "Test User", email, password: "correct-horse-battery" } });
   if (res.status !== 200) throw new Error(`signUp failed: ${res.status} ${JSON.stringify(res.json)}`);
-  const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const cookie = res.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
   const id: string = res.json.user.id;
   // Roles can only be granted server-side; there is deliberately no API for it.
   if (role !== "user") await env.DB.prepare("UPDATE user SET role = ? WHERE id = ?").bind(role, id).run();

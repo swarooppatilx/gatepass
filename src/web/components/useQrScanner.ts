@@ -23,7 +23,9 @@ export function useQrScanner(video: RefObject<HTMLVideoElement | null>, active: 
         canvas.width = v.videoWidth;
         canvas.height = v.videoHeight;
         ctx.drawImage(v, 0, 0);
-        const hit = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+        const hit = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, {
+          inversionAttempts: "dontInvert",
+        });
         if (hit?.data && (hit.data !== last.code || Date.now() - last.at > SAME_CODE_COOLDOWN_MS)) {
           last = { code: hit.data, at: Date.now() };
           onCode(hit.data);
@@ -35,7 +37,10 @@ export function useQrScanner(video: RefObject<HTMLVideoElement | null>, active: 
     navigator.mediaDevices
       ?.getUserMedia({ video: { facingMode: "environment" }, audio: false })
       .then(async (s) => {
-        if (stopped) return s.getTracks().forEach((t) => t.stop());
+        if (stopped)
+          return void s.getTracks().forEach((t) => {
+            t.stop();
+          });
         stream = s;
         const v = video.current;
         if (!v) return;
@@ -49,7 +54,9 @@ export function useQrScanner(video: RefObject<HTMLVideoElement | null>, active: 
     return () => {
       stopped = true;
       clearTimeout(raf);
-      stream?.getTracks().forEach((t) => t.stop());
+      stream?.getTracks().forEach((t) => {
+        t.stop();
+      });
     };
   }, [active, video, onCode]);
 

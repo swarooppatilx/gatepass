@@ -53,7 +53,14 @@ export type CheckInResult = {
 export type EventOverview = {
   event: EventDto;
   stats: { bookings: number; ticketsSold: number; checkedIn: number; revenuePaise: number; totalSeats: number; availableSeats: number };
-  bookings: { id: string; user: { name: string; email: string }; quantity: number; totalPricePaise: number; status: "confirmed" | "cancelled"; bookedAt: string }[];
+  bookings: {
+    id: string;
+    user: { name: string; email: string };
+    quantity: number;
+    totalPricePaise: number;
+    status: "confirmed" | "cancelled";
+    bookedAt: string;
+  }[];
 };
 
 export type AttendeeTicket = {

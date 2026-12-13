@@ -7,7 +7,12 @@ async function setup(tickets = 2) {
   const staff = await signUp("staff");
   const user = await signUp();
   const event = await createEvent(admin.cookie, { totalSeats: 20 });
-  const booked = await api(`/api/events/${event.id}/book`, { method: "POST", cookie: user.cookie, body: { tickets }, headers: { "idempotency-key": crypto.randomUUID() } });
+  const booked = await api(`/api/events/${event.id}/book`, {
+    method: "POST",
+    cookie: user.cookie,
+    body: { tickets },
+    headers: { "idempotency-key": crypto.randomUUID() },
+  });
   const booking = booked.json.booking as { id: string; tickets: { id: string; credential: string }[] };
   return { admin, staff, user, event, booking, credential: booking.tickets[0]!.credential };
 }
@@ -66,7 +71,7 @@ describe("check-in", () => {
       expect(res.status).toBe(404);
       expect(res.json.error.code).toBe("INVALID_TICKET");
     }
-    expect(((await env.DB.prepare("SELECT count(*) AS n FROM check_ins").first<{ n: number }>())!).n).toBe(0);
+    expect((await env.DB.prepare("SELECT count(*) AS n FROM check_ins").first<{ n: number }>())!.n).toBe(0);
   });
 
   it("refuses cancelled tickets", async () => {
@@ -88,7 +93,9 @@ describe("check-in", () => {
 
   it("closes admission 24h after the event started", async () => {
     const { staff, event, credential } = await setup();
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 25 * HOUR, event.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 25 * HOUR, event.id)
+      .run();
     const res = await checkIn(staff.cookie, credential, event.id);
     expect(res.status).toBe(409);
     expect(res.json.error.code).toBe("ADMISSION_CLOSED");
@@ -99,7 +106,7 @@ describe("check-in", () => {
     const results = await Promise.all(Array.from({ length: 6 }, () => checkIn(staff.cookie, credential, event.id)));
     expect(results.filter((r) => r.status === 200)).toHaveLength(1);
     expect(results.filter((r) => r.json.error?.code === "ALREADY_CHECKED_IN")).toHaveLength(5);
-    expect(((await env.DB.prepare("SELECT count(*) AS n FROM check_ins").first<{ n: number }>())!).n).toBe(1);
+    expect((await env.DB.prepare("SELECT count(*) AS n FROM check_ins").first<{ n: number }>())!.n).toBe(1);
   });
 
   it("cancellation racing a scan never yields both a refund and an admission", async () => {
@@ -126,7 +133,9 @@ describe("check-in", () => {
     const res = await api("/api/tickets/verify", { method: "POST", cookie: staff.cookie, body: { credential, eventId: event.id } });
     expect(res.status).toBe(200);
     expect(res.json).toMatchObject({ outcome: "valid" });
-    expect((await api("/api/tickets/verify", { method: "POST", cookie: user.cookie, body: { credential, eventId: event.id } })).status).toBe(403);
+    expect(
+      (await api("/api/tickets/verify", { method: "POST", cookie: user.cookie, body: { credential, eventId: event.id } })).status,
+    ).toBe(403);
     expect((await checkIn(staff.cookie, credential, event.id)).status).toBe(200);
   });
 });
@@ -153,8 +162,12 @@ describe("gate and admin event lists", () => {
     const { admin, staff, user } = await setup(1);
     const live = await createEvent(admin.cookie, { code: "LIVE-NOW" });
     const over = await createEvent(admin.cookie, { code: "LONG-OVER" });
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 2 * HOUR, live.id).run();
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 30 * HOUR, over.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 2 * HOUR, live.id)
+      .run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 30 * HOUR, over.id)
+      .run();
     const res = await api("/api/check-in/events", { cookie: staff.cookie });
     expect(res.status).toBe(200);
     const codes = res.json.events.map((e: { code: string }) => e.code);
@@ -166,7 +179,9 @@ describe("gate and admin event lists", () => {
   it("admins can list every event, past ones included; others cannot", async () => {
     const { admin, staff } = await setup(1);
     const old = await createEvent(admin.cookie, { code: "OLD-ONE" });
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 90 * HOUR, old.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 90 * HOUR, old.id)
+      .run();
     const res = await api("/api/admin/events", { cookie: admin.cookie });
     expect(res.json.events.map((e: { code: string }) => e.code)).toContain("OLD-ONE");
     expect((await api("/api/admin/events", { cookie: staff.cookie })).status).toBe(403);

@@ -40,10 +40,14 @@ const toResult = ({ ticket, event, holder }: Found) => ({
 
 /** The reason a ticket can't be admitted right now, or null if it can. Shared by verify and check-in. */
 function refusal({ ticket, booking, event }: Found, eventId: string, now: number): AppError | null {
-  if (ticket.status === "cancelled" || booking.status === "cancelled") return new AppError(409, "TICKET_CANCELLED", "This ticket was cancelled");
-  if (ticket.eventId !== eventId) return new AppError(409, "WRONG_EVENT", `This ticket is for "${event.name}"`, { event: { id: event.id, name: event.name } });
+  if (ticket.status === "cancelled" || booking.status === "cancelled")
+    return new AppError(409, "TICKET_CANCELLED", "This ticket was cancelled");
+  if (ticket.eventId !== eventId)
+    return new AppError(409, "WRONG_EVENT", `This ticket is for "${event.name}"`, { event: { id: event.id, name: event.name } });
   if (ticket.status === "checked_in") {
-    return new AppError(409, "ALREADY_CHECKED_IN", "This ticket has already been used", { checkedInAt: new Date(ticket.checkedInAt ?? 0).toISOString() });
+    return new AppError(409, "ALREADY_CHECKED_IN", "This ticket has already been used", {
+      checkedInAt: new Date(ticket.checkedInAt ?? 0).toISOString(),
+    });
   }
   if (event.startsAt <= now - ADMISSION_WINDOW_MS) return new AppError(409, "ADMISSION_CLOSED", "Admission for this event has closed");
   return null;

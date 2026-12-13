@@ -11,7 +11,9 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
-  role: text("role", { enum: ["user", "staff", "admin"] }).notNull().default("user"),
+  role: text("role", { enum: ["user", "staff", "admin"] })
+    .notNull()
+    .default("user"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
@@ -26,7 +28,9 @@ export const session = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
   },
   (t) => [index("session_user_idx").on(t.userId)],
 );
@@ -37,7 +41,9 @@ export const account = sqliteTable(
     id: text("id").primaryKey(),
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
-    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     idToken: text("id_token"),
@@ -102,13 +108,19 @@ export const bookings = sqliteTable(
   "bookings",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id").notNull().references(() => user.id),
-    eventId: text("event_id").notNull().references(() => events.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id),
     quantity: integer("quantity").notNull(),
     // Immutable snapshot of the price at booking time; later event edits never touch it.
     unitPricePaise: integer("unit_price_paise").notNull(),
     totalPricePaise: integer("total_price_paise").notNull(),
-    status: text("status", { enum: ["confirmed", "cancelled"] }).notNull().default("confirmed"),
+    status: text("status", { enum: ["confirmed", "cancelled"] })
+      .notNull()
+      .default("confirmed"),
     idempotencyKey: text("idempotency_key").notNull(),
     // Hash of (eventId, quantity): a retry must repeat the original request exactly.
     requestHash: text("request_hash").notNull(),
@@ -129,11 +141,17 @@ export const tickets = sqliteTable(
   "tickets",
   {
     id: text("id").primaryKey(),
-    bookingId: text("booking_id").notNull().references(() => bookings.id),
-    eventId: text("event_id").notNull().references(() => events.id),
+    bookingId: text("booking_id")
+      .notNull()
+      .references(() => bookings.id),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id),
     // SHA-256 of the QR credential; the credential itself is re-derivable only with TICKET_SECRET.
     credentialHash: text("credential_hash").notNull().unique(),
-    status: text("status", { enum: ["issued", "checked_in", "cancelled"] }).notNull().default("issued"),
+    status: text("status", { enum: ["issued", "checked_in", "cancelled"] })
+      .notNull()
+      .default("issued"),
     createdAt: integer("created_at").notNull(),
     checkedInAt: integer("checked_in_at"),
   },
@@ -149,9 +167,16 @@ export const checkIns = sqliteTable(
   "check_ins",
   {
     id: text("id").primaryKey(),
-    ticketId: text("ticket_id").notNull().unique().references(() => tickets.id),
-    eventId: text("event_id").notNull().references(() => events.id),
-    scannedBy: text("scanned_by").notNull().references(() => user.id),
+    ticketId: text("ticket_id")
+      .notNull()
+      .unique()
+      .references(() => tickets.id),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id),
+    scannedBy: text("scanned_by")
+      .notNull()
+      .references(() => user.id),
     scannedAt: integer("scanned_at").notNull(),
   },
   (t) => [index("check_ins_event_idx").on(t.eventId)],

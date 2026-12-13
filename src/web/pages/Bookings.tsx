@@ -19,15 +19,35 @@ export function Bookings() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">
-        My tickets
-      </h1>
+      <h1 className="text-3xl font-bold tracking-tight">My tickets</h1>
       {isPending ? (
-        <div className="flex justify-center py-20"><Loader size="lg" /></div>
+        <div className="flex justify-center py-20">
+          <Loader size="lg" />
+        </div>
       ) : error ? (
-        <Empty title="Couldn't load your bookings" description={errorMessage(error)} contents={<Button onClick={() => refetch()}>Retry</Button>} />
+        <Empty
+          title="Couldn't load your bookings"
+          description={errorMessage(error)}
+          contents={<Button onClick={() => refetch()}>Retry</Button>}
+        />
       ) : data.length === 0 ? (
-        <Empty icon={<TicketIcon size={40} />} title="No bookings yet" description="Your tickets will show up here once you book an event." contents={<LinkButton href="/" variant="primary" onClick={(e) => { e.preventDefault(); navigate("/"); }}>Browse events</LinkButton>} />
+        <Empty
+          icon={<TicketIcon size={40} />}
+          title="No bookings yet"
+          description="Your tickets will show up here once you book an event."
+          contents={
+            <LinkButton
+              href="/"
+              variant="primary"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/");
+              }}
+            >
+              Browse events
+            </LinkButton>
+          }
+        />
       ) : (
         <ul className="flex flex-col divide-y divide-kumo-hairline overflow-hidden rounded-xl bg-kumo-base ring ring-kumo-hairline">
           {data.map((b) => (
@@ -45,7 +65,15 @@ export function Bookings() {
                 </Text>
               </div>
               <div className="flex items-center gap-2">
-                <LinkButton href={`/bookings/${b.id}`} variant="secondary" size="sm" onClick={(e) => { e.preventDefault(); navigate(`/bookings/${b.id}`); }}>
+                <LinkButton
+                  href={`/bookings/${b.id}`}
+                  variant="secondary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/bookings/${b.id}`);
+                  }}
+                >
                   {b.status === "confirmed" ? "View tickets" : "Details"}
                 </LinkButton>
                 {canCancel(b) && <CancelBookingButton booking={b} />}

@@ -37,7 +37,9 @@ export async function searchEvents(env: Env, p: SearchParams, now = Date.now()) 
   const like = p.q ? `%${escapeLike(p.q)}%` : null;
   const where = and(
     gt(events.startsAt, now), // past events are never listed
-    like ? sql`(${events.name} LIKE ${like} ESCAPE '\\' OR ${events.venue} LIKE ${like} ESCAPE '\\' OR ${events.code} LIKE ${like} ESCAPE '\\')` : undefined,
+    like
+      ? sql`(${events.name} LIKE ${like} ESCAPE '\\' OR ${events.venue} LIKE ${like} ESCAPE '\\' OR ${events.code} LIKE ${like} ESCAPE '\\')`
+      : undefined,
     p.category ? eq(events.category, p.category) : undefined,
     p.from !== undefined ? gte(events.startsAt, p.from) : undefined,
     p.to !== undefined ? lte(events.startsAt, p.to) : undefined,
@@ -45,7 +47,13 @@ export async function searchEvents(env: Env, p: SearchParams, now = Date.now()) 
     p.maxPrice !== undefined ? lte(events.pricePaise, p.maxPrice) : undefined,
   );
   const [rows, count] = await Promise.all([
-    db.select().from(events).where(where).orderBy(asc(events.startsAt), asc(events.id)).limit(p.limit).offset((p.page - 1) * p.limit),
+    db
+      .select()
+      .from(events)
+      .where(where)
+      .orderBy(asc(events.startsAt), asc(events.id))
+      .limit(p.limit)
+      .offset((p.page - 1) * p.limit),
     db.select({ n: sql<number>`count(*)` }).from(events).where(where),
   ]);
   return { events: rows.map((r) => toEventDto(r, now)), total: count[0]?.n ?? 0, page: p.page, limit: p.limit };
@@ -128,7 +136,12 @@ export async function deleteEvent(env: Env, id: string) {
 
 /** Events the gate can still admit for: started less than `windowMs` ago, or in the future. */
 export async function listAdmissionEvents(env: Env, windowMs: number, now = Date.now()) {
-  const rows = await drizzle(env.DB).select().from(events).where(gt(events.startsAt, now - windowMs)).orderBy(asc(events.startsAt)).limit(100);
+  const rows = await drizzle(env.DB)
+    .select()
+    .from(events)
+    .where(gt(events.startsAt, now - windowMs))
+    .orderBy(asc(events.startsAt))
+    .limit(100);
   return rows.map((r) => toEventDto(r, now));
 }
 

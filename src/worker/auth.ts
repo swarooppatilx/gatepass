@@ -3,7 +3,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./db/schema";
 
-
 // Better Auth is cheap to construct but env is only known per request; cache per env object.
 const cache = new WeakMap<object, ReturnType<typeof build>>();
 
@@ -43,7 +42,9 @@ function build(env: Env) {
 }
 
 export const getAuth = (env: Env) => {
-  let auth = cache.get(env);
-  if (!auth) cache.set(env, (auth = build(env)));
+  const cached = cache.get(env);
+  if (cached) return cached;
+  const auth = build(env);
+  cache.set(env, auth);
   return auth;
 };

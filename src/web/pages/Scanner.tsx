@@ -25,7 +25,10 @@ function describe(err: unknown): Outcome {
   if (err instanceof ApiError) {
     const known = TITLES[err.code];
     const checkedInAt = (err.details as { checkedInAt?: string } | undefined)?.checkedInAt;
-    return { ...(known ?? { tone: "bad", title: "Couldn't check in" }), detail: checkedInAt ? `Used ${formatDateTime(checkedInAt)}` : err.message };
+    return {
+      ...(known ?? { tone: "bad", title: "Couldn't check in" }),
+      detail: checkedInAt ? `Used ${formatDateTime(checkedInAt)}` : err.message,
+    };
   }
   return { tone: "bad", title: "Network problem", detail: "Nothing was changed. Scan again." };
 }
@@ -38,7 +41,10 @@ const TONE = {
 
 export function Scanner() {
   const [sp, setSp] = useSearchParams();
-  const { data: events, isPending } = useQuery({ queryKey: ["gate-events"], queryFn: async () => (await api<{ events: EventDto[] }>("/api/check-in/events")).events });
+  const { data: events, isPending } = useQuery({
+    queryKey: ["gate-events"],
+    queryFn: async () => (await api<{ events: EventDto[] }>("/api/check-in/events")).events,
+  });
   const eventId = sp.get("event") ?? events?.[0]?.id ?? "";
   const [camera, setCamera] = useState(false);
   const [manual, setManual] = useState("");
@@ -54,7 +60,10 @@ export function Scanner() {
     busyRef.current = true;
     setBusy(true);
     try {
-      const res = await api<CheckInResult>("/api/check-in", { method: "POST", body: { credential: credential.trim(), eventId: eventIdRef.current } });
+      const res = await api<CheckInResult>("/api/check-in", {
+        method: "POST",
+        body: { credential: credential.trim(), eventId: eventIdRef.current },
+      });
       setOutcome({ tone: "ok", title: "Admit", detail: `${res.ticket.holder} · pass ${res.ticket.shortCode}` });
       navigator.vibrate?.(60);
     } catch (e) {
@@ -68,14 +77,29 @@ export function Scanner() {
 
   const cameraError = useQrScanner(videoRef, camera, submit);
 
-  if (isPending) return <div className="flex justify-center py-24"><Loader size="lg" /></div>;
-  if (!events?.length) return <Empty title="No events to check in" description="Events appear here from 24 hours before they start until 24 hours after." />;
+  if (isPending)
+    return (
+      <div className="flex justify-center py-24">
+        <Loader size="lg" />
+      </div>
+    );
+  if (!events?.length)
+    return <Empty title="No events to check in" description="Events appear here from 24 hours before they start until 24 hours after." />;
 
   const tone = outcome && TONE[outcome.tone];
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-5">
       <h1 className="text-3xl font-bold tracking-tight">Check-in</h1>
-      <Select label="Event" hideLabel={false} value={eventId} onValueChange={(v) => { setSp({ event: String(v) }, { replace: true }); setOutcome(null); }} items={Object.fromEntries(events.map((e) => [e.id, `${e.name} · ${formatDateTime(e.startsAt)}`]))} />
+      <Select
+        label="Event"
+        hideLabel={false}
+        value={eventId}
+        onValueChange={(v) => {
+          setSp({ event: String(v) }, { replace: true });
+          setOutcome(null);
+        }}
+        items={Object.fromEntries(events.map((e) => [e.id, `${e.name} · ${formatDateTime(e.startsAt)}`]))}
+      />
 
       <div className="relative aspect-square overflow-hidden rounded-xl bg-kumo-recessed ring ring-kumo-hairline">
         <video ref={videoRef} muted playsInline className={camera ? "size-full object-cover" : "hidden"} aria-label="Camera preview" />
@@ -93,7 +117,9 @@ export function Scanner() {
 
       <div role="status" aria-live="assertive" className="min-h-28">
         {busy ? (
-          <div className="flex justify-center py-8"><Loader /></div>
+          <div className="flex justify-center py-8">
+            <Loader />
+          </div>
         ) : outcome && tone ? (
           <div className={`flex items-center gap-4 rounded-xl p-5 ring-2 ${tone.box}`}>
             <tone.Icon weight="fill" className={`size-14 shrink-0 ${tone.color}`} aria-hidden />
@@ -115,7 +141,15 @@ export function Scanner() {
         }}
       >
         <div className="flex-1">
-          <Input label="Or enter ticket code" placeholder="TKT1.…" value={manual} onChange={(e) => setManual(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+          <Input
+            label="Or enter ticket code"
+            placeholder="TKT1.…"
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+          />
         </div>
         <Button type="submit" variant="secondary" disabled={!manual.trim() || busy}>
           Check in

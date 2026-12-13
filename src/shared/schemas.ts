@@ -35,8 +35,14 @@ const optionalInt = z.coerce.number().int().min(0);
 export const searchSchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.enum(CATEGORIES).optional(),
-  from: z.iso.datetime({ offset: true }).transform((s) => Date.parse(s)).optional(),
-  to: z.iso.datetime({ offset: true }).transform((s) => Date.parse(s)).optional(),
+  from: z.iso
+    .datetime({ offset: true })
+    .transform((s) => Date.parse(s))
+    .optional(),
+  to: z.iso
+    .datetime({ offset: true })
+    .transform((s) => Date.parse(s))
+    .optional(),
   minPrice: optionalInt.optional(),
   maxPrice: optionalInt.optional(),
   page: z.coerce.number().int().min(1).default(1),

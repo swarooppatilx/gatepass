@@ -8,10 +8,17 @@ export async function eventOverview(env: Env, eventId: string) {
   const db = drizzle(env.DB);
   const [[sales], [admitted], rows] = await Promise.all([
     db
-      .select({ bookings: sql<number>`count(*)`, ticketsSold: sql<number>`coalesce(sum(${bookings.quantity}), 0)`, revenuePaise: sql<number>`coalesce(sum(${bookings.totalPricePaise}), 0)` })
+      .select({
+        bookings: sql<number>`count(*)`,
+        ticketsSold: sql<number>`coalesce(sum(${bookings.quantity}), 0)`,
+        revenuePaise: sql<number>`coalesce(sum(${bookings.totalPricePaise}), 0)`,
+      })
       .from(bookings)
       .where(and(eq(bookings.eventId, eventId), eq(bookings.status, "confirmed"))),
-    db.select({ n: sql<number>`count(*)` }).from(tickets).where(and(eq(tickets.eventId, eventId), eq(tickets.status, "checked_in"))),
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(tickets)
+      .where(and(eq(tickets.eventId, eventId), eq(tickets.status, "checked_in"))),
     db
       .select({ booking: bookings, name: user.name, email: user.email })
       .from(bookings)

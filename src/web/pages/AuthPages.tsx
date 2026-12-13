@@ -27,7 +27,11 @@ function AuthForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const onToken = useCallback((t: string | null) => setToken(t), []);
-  const { data: config } = useQuery({ queryKey: ["config"], queryFn: () => api<{ turnstileSiteKey: string }>("/api/config"), staleTime: Infinity });
+  const { data: config } = useQuery({
+    queryKey: ["config"],
+    queryFn: () => api<{ turnstileSiteKey: string }>("/api/config"),
+    staleTime: Infinity,
+  });
   const needsToken = Boolean(config?.turnstileSiteKey);
 
   async function onSubmit(values: Values) {
@@ -46,15 +50,18 @@ function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-6 py-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">
-          {isLogin ? "Welcome back" : "Create your account"}
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight">{isLogin ? "Welcome back" : "Create your account"}</h1>
         <Text variant="secondary">{isLogin ? "Sign in to see your tickets." : "Book events and keep every ticket in one place."}</Text>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         {!isLogin && <Input label="Name" autoComplete="name" error={formState.errors.name?.message} {...register("name")} />}
         <Input label="Email" type="email" autoComplete="email" error={formState.errors.email?.message} {...register("email")} />
-        <SensitiveInput label="Password" autoComplete={isLogin ? "current-password" : "new-password"} error={formState.errors.password?.message} {...register("password")} />
+        <SensitiveInput
+          label="Password"
+          autoComplete={isLogin ? "current-password" : "new-password"}
+          error={formState.errors.password?.message}
+          {...register("password")}
+        />
         {needsToken && config && <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} />}
         {error && <Banner variant="error" title={error} />}
         <Button type="submit" variant="primary" size="lg" loading={formState.isSubmitting} disabled={needsToken && !token}>

@@ -21,19 +21,32 @@ export function useMe() {
   });
 }
 
-export const useEvents = (qs: string) => useQuery({ queryKey: keys.events(qs), queryFn: () => api<EventPage>(`/api/events/search?${qs}`), placeholderData: (prev) => prev });
-export const useEvent = (id: string) => useQuery({ queryKey: keys.event(id), queryFn: async () => (await api<{ event: EventDto }>(`/api/events/${id}`)).event });
-export const useBookings = () => useQuery({ queryKey: keys.bookings, queryFn: async () => (await api<{ bookings: BookingDto[] }>("/api/bookings/me")).bookings });
-export const useBooking = (id: string) => useQuery({ queryKey: keys.booking(id), queryFn: async () => (await api<{ booking: BookingDto }>(`/api/bookings/${id}`)).booking });
-export const useOverview = (id: string) => useQuery({ queryKey: keys.overview(id), queryFn: () => api<EventOverview>(`/api/admin/events/${id}/overview`) });
-export const useAttendees = (id: string) => useQuery({ queryKey: keys.attendees(id), queryFn: async () => (await api<{ tickets: AttendeeTicket[] }>(`/api/admin/events/${id}/tickets`)).tickets });
+export const useEvents = (qs: string) =>
+  useQuery({ queryKey: keys.events(qs), queryFn: () => api<EventPage>(`/api/events/search?${qs}`), placeholderData: (prev) => prev });
+export const useEvent = (id: string) =>
+  useQuery({ queryKey: keys.event(id), queryFn: async () => (await api<{ event: EventDto }>(`/api/events/${id}`)).event });
+export const useBookings = () =>
+  useQuery({ queryKey: keys.bookings, queryFn: async () => (await api<{ bookings: BookingDto[] }>("/api/bookings/me")).bookings });
+export const useBooking = (id: string) =>
+  useQuery({ queryKey: keys.booking(id), queryFn: async () => (await api<{ booking: BookingDto }>(`/api/bookings/${id}`)).booking });
+export const useOverview = (id: string) =>
+  useQuery({ queryKey: keys.overview(id), queryFn: () => api<EventOverview>(`/api/admin/events/${id}/overview`) });
+export const useAttendees = (id: string) =>
+  useQuery({
+    queryKey: keys.attendees(id),
+    queryFn: async () => (await api<{ tickets: AttendeeTicket[] }>(`/api/admin/events/${id}/tickets`)).tickets,
+  });
 
 /** Book with a per-attempt idempotency key: a network retry of the same attempt can never double-book. */
 export function useBook(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ tickets, key }: { tickets: number; key: string }) =>
-      api<{ booking: BookingDto }>(`/api/events/${eventId}/book`, { method: "POST", body: { tickets }, headers: { "idempotency-key": key } }),
+      api<{ booking: BookingDto }>(`/api/events/${eventId}/book`, {
+        method: "POST",
+        body: { tickets },
+        headers: { "idempotency-key": key },
+      }),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.event(eventId) });
       void qc.invalidateQueries({ queryKey: keys.bookings });
@@ -51,4 +64,6 @@ export function useCancel() {
 }
 
 export const useCheckIn = () =>
-  useMutation({ mutationFn: (v: { credential: string; eventId: string }) => api<CheckInResult>("/api/check-in", { method: "POST", body: v }) });
+  useMutation({
+    mutationFn: (v: { credential: string; eventId: string }) => api<CheckInResult>("/api/check-in", { method: "POST", body: v }),
+  });

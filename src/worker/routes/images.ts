@@ -54,9 +54,9 @@ imageUpload.put("/:id/image", async (c) => {
     parsed.hostname === "res.cloudinary.com" &&
     parsed.pathname.startsWith(prefix) &&
     parsed.pathname.slice(prefix.length).split("/").slice(-3, -1).join("/") === `events/${event.id}` &&
-    !parsed.search && !parsed.hash;
+    !parsed.search &&
+    !parsed.hash;
   if (!ok) throw new AppError(400, "INVALID_IMAGE_URL", "Image must be uploaded to this event's Cloudinary folder");
   const [updated] = await drizzle(c.env.DB).update(events).set({ imageKey: url }).where(eq(events.id, event.id)).returning();
   return c.json({ event: toEventDto(updated ?? event) });
 });
-

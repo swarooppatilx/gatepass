@@ -94,7 +94,14 @@ test("a regular user cannot reach admin or scanner pages or APIs", async ({ brow
   await user.page.goto("/admin");
   await expect(user.page.getByText("You don't have access to this page.")).toBeVisible();
   expect((await user.ctx.request.get("/api/admin/events")).status()).toBe(403);
-  expect((await user.ctx.request.post("/api/check-in", { data: { credential: "x".repeat(20), eventId: "e" }, headers: { origin: "http://localhost:5173" } })).status()).toBe(403);
+  expect(
+    (
+      await user.ctx.request.post("/api/check-in", {
+        data: { credential: "x".repeat(20), eventId: "e" },
+        headers: { origin: "http://localhost:5173" },
+      })
+    ).status(),
+  ).toBe(403);
 });
 
 test("home page lists seeded events and filters by category (mobile)", async ({ browser }) => {

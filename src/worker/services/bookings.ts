@@ -38,7 +38,9 @@ export async function bookTickets(env: Env, input: BookInput) {
   const hashes = await Promise.all(ticketIds.map(async (id) => (await issue(id)).hash));
 
   const statements = [
-    env.DB.prepare("UPDATE events SET available_seats = available_seats - ?1 WHERE id = ?2 AND available_seats >= ?1 AND starts_at > ?3").bind(quantity, eventId, now),
+    env.DB.prepare(
+      "UPDATE events SET available_seats = available_seats - ?1 WHERE id = ?2 AND available_seats >= ?1 AND starts_at > ?3",
+    ).bind(quantity, eventId, now),
     // Price is read inside the same batch so the snapshot always matches the seats that were just sold.
     env.DB.prepare(
       `INSERT INTO bookings (id, user_id, event_id, quantity, unit_price_paise, total_price_paise, status, idempotency_key, request_hash, booked_at)
@@ -83,7 +85,9 @@ async function explainBookingFailure(env: Env, eventId: string, quantity: number
   const [event] = await drizzle(env.DB).select().from(events).where(eq(events.id, eventId));
   if (!event) return new AppError(404, "EVENT_NOT_FOUND", "Event not found");
   if (event.startsAt <= now) return new AppError(409, "EVENT_STARTED", "This event has already started");
-  return new AppError(409, "INSUFFICIENT_SEATS", `Only ${event.availableSeats} seat(s) left, you requested ${quantity}`, { available: event.availableSeats });
+  return new AppError(409, "INSUFFICIENT_SEATS", `Only ${event.availableSeats} seat(s) left, you requested ${quantity}`, {
+    available: event.availableSeats,
+  });
 }
 
 export async function cancelBooking(env: Env, userId: string, bookingId: string, now = Date.now()) {
@@ -131,7 +135,12 @@ export async function listBookings(env: Env, userId: string, opts: { bookingId?:
   const ticketRows = await db
     .select()
     .from(tickets)
-    .where(inArray(tickets.bookingId, rows.map((r) => r.booking.id)));
+    .where(
+      inArray(
+        tickets.bookingId,
+        rows.map((r) => r.booking.id),
+      ),
+    );
 
   const credentials = new Map(await Promise.all(ticketRows.map(async (t) => [t.id, await deriveCredential(env, t.id)] as const)));
   return rows.map(({ booking: b, event }) => ({

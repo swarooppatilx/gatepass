@@ -17,7 +17,10 @@ describe("authentication", () => {
   });
 
   it("logs in with correct credentials and rejects a wrong password", async () => {
-    await api("/api/auth/register", { method: "POST", body: { name: "Asha", email: "asha@example.com", password: "correct-horse-battery" } });
+    await api("/api/auth/register", {
+      method: "POST",
+      body: { name: "Asha", email: "asha@example.com", password: "correct-horse-battery" },
+    });
     const ok = await api("/api/auth/login", { method: "POST", body: { email: "asha@example.com", password: "correct-horse-battery" } });
     expect(ok.status).toBe(200);
     const bad = await api("/api/auth/login", { method: "POST", body: { email: "asha@example.com", password: "wrong-password-1" } });
@@ -29,7 +32,10 @@ describe("authentication", () => {
     expect(short.status).toBe(400);
     await signUp();
     const u = await env.DB.prepare("SELECT email FROM user LIMIT 1").first<{ email: string }>();
-    const dup = await api("/api/auth/register", { method: "POST", body: { name: "B", email: u!.email, password: "correct-horse-battery" } });
+    const dup = await api("/api/auth/register", {
+      method: "POST",
+      body: { name: "B", email: u!.email, password: "correct-horse-battery" },
+    });
     expect(dup.status).toBeGreaterThanOrEqual(400);
   });
 

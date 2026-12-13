@@ -30,11 +30,18 @@ export function AdminEvent() {
   const refresh = () => void qc.invalidateQueries();
 
   const update = useMutation({ mutationFn: (p: EventPayload) => api(`/api/events/${id}`, { method: "PUT", body: p }), onSuccess: refresh });
-  const addSeats = useMutation({ mutationFn: (seats: number) => api(`/api/events/${id}/add-seats`, { method: "POST", body: { seats } }), onSuccess: refresh });
+  const addSeats = useMutation({
+    mutationFn: (seats: number) => api(`/api/events/${id}/add-seats`, { method: "POST", body: { seats } }),
+    onSuccess: refresh,
+  });
   const [seatsInput, setSeatsInput] = useState("10");
   const upload = useMutation({ mutationFn: (file: File) => uploadImage(id, file), onSuccess: refresh });
   const fileRef = useRef<HTMLInputElement>(null);
-  const { data: config } = useQuery({ queryKey: ["config"], queryFn: () => api<{ imagesEnabled: boolean }>("/api/config"), staleTime: Infinity });
+  const { data: config } = useQuery({
+    queryKey: ["config"],
+    queryFn: () => api<{ imagesEnabled: boolean }>("/api/config"),
+    staleTime: Infinity,
+  });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = useMutation({
     mutationFn: () => api(`/api/events/${id}`, { method: "DELETE" }),
@@ -44,8 +51,14 @@ export function AdminEvent() {
     },
   });
 
-  if (isPending) return <div className="flex justify-center py-24"><Loader size="lg" /></div>;
-  if (error || !data) return <Empty title="Couldn't load event" description={errorMessage(error)} contents={<LinkButton href="/admin">Back</LinkButton>} />;
+  if (isPending)
+    return (
+      <div className="flex justify-center py-24">
+        <Loader size="lg" />
+      </div>
+    );
+  if (error || !data)
+    return <Empty title="Couldn't load event" description={errorMessage(error)} contents={<LinkButton href="/admin">Back</LinkButton>} />;
   const { event, stats } = data;
 
   return (
@@ -61,22 +74,30 @@ export function AdminEvent() {
           </p>
           <span className="font-mono text-xs text-kumo-subtle">{event.code}</span>
           <div className="mt-2 flex flex-wrap gap-2">
-            <LinkButton href={`/scan?event=${event.id}`} variant="primary" icon={QrCodeIcon} onClick={(e) => { e.preventDefault(); navigate(`/scan?event=${event.id}`); }}>
+            <LinkButton
+              href={`/scan?event=${event.id}`}
+              variant="primary"
+              icon={QrCodeIcon}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(`/scan?event=${event.id}`);
+              }}
+            >
               Open check-in
             </LinkButton>
             {config?.imagesEnabled && (
               <>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              aria-label="Event image file"
-              onChange={(e) => e.target.files?.[0] && upload.mutate(e.target.files[0])}
-            />
-            <Button variant="secondary" icon={UploadSimpleIcon} loading={upload.isPending} onClick={() => fileRef.current?.click()}>
-              {event.imageUrl ? "Replace image" : "Upload image"}
-            </Button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  aria-label="Event image file"
+                  onChange={(e) => e.target.files?.[0] && upload.mutate(e.target.files[0])}
+                />
+                <Button variant="secondary" icon={UploadSimpleIcon} loading={upload.isPending} onClick={() => fileRef.current?.click()}>
+                  {event.imageUrl ? "Replace image" : "Upload image"}
+                </Button>
               </>
             )}
             <Button variant="secondary-destructive" icon={TrashIcon} onClick={() => setConfirmDelete(true)}>
@@ -96,9 +117,21 @@ export function AdminEvent() {
 
       <div className="flex items-end gap-2">
         <div className="w-32">
-          <Input label="Add seats" type="number" min="1" inputMode="numeric" value={seatsInput} onChange={(e) => setSeatsInput(e.target.value)} />
+          <Input
+            label="Add seats"
+            type="number"
+            min="1"
+            inputMode="numeric"
+            value={seatsInput}
+            onChange={(e) => setSeatsInput(e.target.value)}
+          />
         </div>
-        <Button variant="secondary" loading={addSeats.isPending} disabled={!(Number(seatsInput) >= 1)} onClick={() => addSeats.mutate(Number(seatsInput))}>
+        <Button
+          variant="secondary"
+          loading={addSeats.isPending}
+          disabled={!(Number(seatsInput) >= 1)}
+          onClick={() => addSeats.mutate(Number(seatsInput))}
+        >
           Add seats
         </Button>
       </div>
@@ -126,11 +159,17 @@ export function AdminEvent() {
       <Dialog.Root open={confirmDelete} onOpenChange={setConfirmDelete}>
         <Dialog size="sm" className="flex flex-col gap-4 p-6">
           <Dialog.Title className="text-lg font-semibold">Delete “{event.name}”?</Dialog.Title>
-          <Dialog.Description className="text-kumo-subtle">Events that already have bookings can't be deleted. This can't be undone.</Dialog.Description>
+          <Dialog.Description className="text-kumo-subtle">
+            Events that already have bookings can't be deleted. This can't be undone.
+          </Dialog.Description>
           {remove.isError && <Banner variant="error" title={remove.error instanceof ApiError ? remove.error.message : "Delete failed"} />}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Keep event</Button>
-            <Button variant="destructive" loading={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              Keep event
+            </Button>
+            <Button variant="destructive" loading={remove.isPending} onClick={() => remove.mutate()}>
+              Delete
+            </Button>
           </div>
         </Dialog>
       </Dialog.Root>
@@ -143,7 +182,14 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** Direct-to-Cloudinary upload with a Worker-signed request, then the Worker validates and stores the URL. */
 async function uploadImage(id: string, file: File) {
   if (file.size > MAX_IMAGE_BYTES) throw new ApiError(413, "IMAGE_TOO_LARGE", "Images are limited to 5 MB");
-  const sig = await api<{ cloudName: string; apiKey: string; folder: string; timestamp: number; allowedFormats: string; signature: string }>(`/api/events/${id}/image/signature`, { method: "POST" });
+  const sig = await api<{
+    cloudName: string;
+    apiKey: string;
+    folder: string;
+    timestamp: number;
+    allowedFormats: string;
+    signature: string;
+  }>(`/api/events/${id}/image/signature`, { method: "POST" });
   const form = new FormData();
   form.set("file", file);
   form.set("api_key", sig.apiKey);
@@ -157,18 +203,34 @@ async function uploadImage(id: string, file: File) {
   await api(`/api/events/${id}/image`, { method: "PUT", body: { url: data.secure_url } });
 }
 
-function BookingsTable({ rows }: { rows: { id: string; user: { name: string; email: string }; quantity: number; totalPricePaise: number; status: "confirmed" | "cancelled"; bookedAt: string }[] }) {
+function BookingsTable({
+  rows,
+}: {
+  rows: {
+    id: string;
+    user: { name: string; email: string };
+    quantity: number;
+    totalPricePaise: number;
+    status: "confirmed" | "cancelled";
+    bookedAt: string;
+  }[];
+}) {
   if (rows.length === 0) return <Empty size="sm" title="No bookings yet" />;
   return (
     <div className="overflow-x-auto rounded-xl ring ring-kumo-hairline">
       <DataTable head={["Attendee", "Tickets", "Total", "Booked", "Status"]}>
         {rows.map((b) => (
           <Table.Row key={b.id}>
-            <Table.Cell><div className="font-medium">{b.user.name}</div><div className="text-xs text-kumo-subtle">{b.user.email}</div></Table.Cell>
+            <Table.Cell>
+              <div className="font-medium">{b.user.name}</div>
+              <div className="text-xs text-kumo-subtle">{b.user.email}</div>
+            </Table.Cell>
             <Table.Cell>{b.quantity}</Table.Cell>
             <Table.Cell>{formatPrice(b.totalPricePaise)}</Table.Cell>
             <Table.Cell>{formatDateTime(b.bookedAt)}</Table.Cell>
-            <Table.Cell><Badge variant={STATUS_BADGE[b.status]}>{STATUS_LABEL[b.status]}</Badge></Table.Cell>
+            <Table.Cell>
+              <Badge variant={STATUS_BADGE[b.status]}>{STATUS_LABEL[b.status]}</Badge>
+            </Table.Cell>
           </Table.Row>
         ))}
       </DataTable>
@@ -186,9 +248,18 @@ function Attendees({ id }: { id: string }) {
       <DataTable head={["Holder", "Pass", "Status", "Checked in"]}>
         {data.map((t) => (
           <Table.Row key={t.id}>
-            <Table.Cell><div className="font-medium">{t.holder.name}</div><div className="text-xs text-kumo-subtle">{t.holder.email}</div></Table.Cell>
-            <Table.Cell><span className="font-mono text-xs">{t.shortCode}</span></Table.Cell>
-            <Table.Cell><Badge variant={STATUS_BADGE[t.status === "cancelled" ? "cancelled" : t.status]}>{t.status === "cancelled" ? "Cancelled" : STATUS_LABEL[t.status]}</Badge></Table.Cell>
+            <Table.Cell>
+              <div className="font-medium">{t.holder.name}</div>
+              <div className="text-xs text-kumo-subtle">{t.holder.email}</div>
+            </Table.Cell>
+            <Table.Cell>
+              <span className="font-mono text-xs">{t.shortCode}</span>
+            </Table.Cell>
+            <Table.Cell>
+              <Badge variant={STATUS_BADGE[t.status === "cancelled" ? "cancelled" : t.status]}>
+                {t.status === "cancelled" ? "Cancelled" : STATUS_LABEL[t.status]}
+              </Badge>
+            </Table.Cell>
             <Table.Cell>{t.checkedInAt ? formatDateTime(t.checkedInAt) : "—"}</Table.Cell>
           </Table.Row>
         ))}

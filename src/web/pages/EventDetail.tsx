@@ -19,10 +19,21 @@ export function EventDetail() {
   // One key per (event, quantity) attempt: retrying the same click can never create a second booking.
   const [attempt, setAttempt] = useState(() => crypto.randomUUID());
 
-  if (isPending) return <div className="flex justify-center py-24"><Loader size="lg" /></div>;
+  if (isPending)
+    return (
+      <div className="flex justify-center py-24">
+        <Loader size="lg" />
+      </div>
+    );
   if (error || !event) {
     const missing = error instanceof ApiError && error.status === 404;
-    return <Empty title={missing ? "Event not found" : "Couldn't load this event"} description={missing ? "It may have been removed." : errorMessage(error)} contents={<LinkButton href="/">Back to events</LinkButton>} />;
+    return (
+      <Empty
+        title={missing ? "Event not found" : "Couldn't load this event"}
+        description={missing ? "It may have been removed." : errorMessage(error)}
+        contents={<LinkButton href="/">Back to events</LinkButton>}
+      />
+    );
   }
 
   const max = Math.max(1, Math.min(MAX_TICKETS_PER_BOOKING, event.availableSeats));
@@ -56,11 +67,13 @@ export function EventDetail() {
               {CATEGORY_LABEL[event.category]?.toUpperCase()}
             </Text>
             <AvailabilityBadge event={event} />
-            {event.isSeed && <Text variant="secondary" size="xs">Sample event</Text>}
+            {event.isSeed && (
+              <Text variant="secondary" size="xs">
+                Sample event
+              </Text>
+            )}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {event.name}
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">{event.name}</h1>
           <div className="flex flex-col gap-1.5 text-kumo-strong">
             <span className="flex items-center gap-2">
               <CalendarBlankIcon className="size-5 text-kumo-subtle" aria-hidden />
@@ -72,18 +85,14 @@ export function EventDetail() {
             </span>
           </div>
           {event.description && <p className="max-w-prose whitespace-pre-line text-kumo-strong">{event.description}</p>}
-          <span className="font-mono text-xs text-kumo-subtle">
-            Event code {event.code}
-          </span>
+          <span className="font-mono text-xs text-kumo-subtle">Event code {event.code}</span>
         </div>
       </div>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <div className="flex flex-col gap-4 rounded-xl bg-kumo-base p-5 ring ring-kumo-hairline">
           <div className="flex items-baseline justify-between">
-            <p className="text-2xl font-semibold">
-              {formatPrice(event.pricePaise)}
-            </p>
+            <p className="text-2xl font-semibold">{formatPrice(event.pricePaise)}</p>
             <Text variant="secondary" size="sm">
               per ticket
             </Text>
@@ -97,13 +106,27 @@ export function EventDetail() {
                 <span id="qty-label" className="text-sm font-medium">
                   Tickets
                 </span>
-                <div role="group" aria-labelledby="qty-label" className="flex items-center gap-3">
-                  <Button variant="secondary" shape="square" icon={MinusIcon} aria-label="Fewer tickets" disabled={quantity <= 1} onClick={() => change(quantity - 1)} />
+                <fieldset aria-labelledby="qty-label" className="m-0 flex items-center gap-3 border-0 p-0">
+                  <Button
+                    variant="secondary"
+                    shape="square"
+                    icon={MinusIcon}
+                    aria-label="Fewer tickets"
+                    disabled={quantity <= 1}
+                    onClick={() => change(quantity - 1)}
+                  />
                   <span aria-live="polite" className="w-6 text-center text-lg font-semibold tabular-nums">
                     {quantity}
                   </span>
-                  <Button variant="secondary" shape="square" icon={PlusIcon} aria-label="More tickets" disabled={quantity >= max} onClick={() => change(quantity + 1)} />
-                </div>
+                  <Button
+                    variant="secondary"
+                    shape="square"
+                    icon={PlusIcon}
+                    aria-label="More tickets"
+                    disabled={quantity >= max}
+                    onClick={() => change(quantity + 1)}
+                  />
+                </fieldset>
               </div>
               <div className="flex items-baseline justify-between border-t border-kumo-hairline pt-3">
                 <span className="text-sm text-kumo-subtle">Total</span>
@@ -114,7 +137,13 @@ export function EventDetail() {
 
           {book.isError && <Banner variant="error" title="Booking failed" description={errorMessage(book.error)} />}
           <Button variant="primary" size="lg" disabled={closed} loading={book.isPending} onClick={submit}>
-            {closed ? (event.started ? "Event started" : "Sold out") : user ? `Book ${quantity} ticket${quantity > 1 ? "s" : ""}` : "Sign in to book"}
+            {closed
+              ? event.started
+                ? "Event started"
+                : "Sold out"
+              : user
+                ? `Book ${quantity} ticket${quantity > 1 ? "s" : ""}`
+                : "Sign in to book"}
           </Button>
           {user?.role === "admin" && (
             <LinkButton href={`/admin/events/${event.id}`} variant="ghost" icon={PencilSimpleIcon}>

@@ -6,11 +6,18 @@ export const uid = () => Math.random().toString(36).slice(2, 8);
 
 /** Roles are only grantable server-side, so the test promotes via the local D1, as an operator would. */
 export function promote(email: string, role: "admin" | "staff") {
-  execFileSync("npx", ["wrangler", "d1", "execute", "tickets", "--local", "--command", `UPDATE user SET role='${role}' WHERE email='${email}'`], { stdio: "pipe" });
+  execFileSync(
+    "npx",
+    ["wrangler", "d1", "execute", "tickets", "--local", "--command", `UPDATE user SET role='${role}' WHERE email='${email}'`],
+    { stdio: "pipe" },
+  );
 }
 
 export async function registerViaApi(request: APIRequestContext, name: string, email: string) {
-  const res = await request.post("/api/auth/register", { data: { name, email, password: PASSWORD }, headers: { origin: "http://localhost:5173" } });
+  const res = await request.post("/api/auth/register", {
+    data: { name, email, password: PASSWORD },
+    headers: { origin: "http://localhost:5173" },
+  });
   expect(res.ok()).toBeTruthy();
 }
 

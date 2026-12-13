@@ -6,7 +6,9 @@ async function insertPastEvent(code = "PAST-1") {
   await env.DB.prepare(
     `INSERT INTO events (id, code, name, venue, category, starts_at, price_paise, total_seats, available_seats, created_at)
      VALUES (?, ?, 'Old Show', 'Old Hall', 'theatre', ?, 100, 10, 10, ?)`,
-  ).bind(crypto.randomUUID(), code, Date.now() - 24 * HOUR, Date.now()).run();
+  )
+    .bind(crypto.randomUUID(), code, Date.now() - 24 * HOUR, Date.now())
+    .run();
 }
 
 describe("event management", () => {
@@ -49,7 +51,11 @@ describe("event management", () => {
     const admin = await signUp("admin");
     const a = await createEvent(admin.cookie, { code: "A-1", totalSeats: 30 });
     await createEvent(admin.cookie, { code: "B-1" });
-    const ok = await api(`/api/events/${a.id}`, { method: "PUT", cookie: admin.cookie, body: eventBody({ code: "A-1", name: "Renamed", totalSeats: 999 }) });
+    const ok = await api(`/api/events/${a.id}`, {
+      method: "PUT",
+      cookie: admin.cookie,
+      body: eventBody({ code: "A-1", name: "Renamed", totalSeats: 999 }),
+    });
     expect(ok.status).toBe(200);
     expect(ok.json.event).toMatchObject({ name: "Renamed", totalSeats: 30, availableSeats: 30 });
     const clash = await api(`/api/events/${a.id}`, { method: "PUT", cookie: admin.cookie, body: eventBody({ code: "B-1" }) });
@@ -121,7 +127,8 @@ describe("event discovery", () => {
 
   it("paginates with a stable total", async () => {
     const admin = await signUp("admin");
-    for (let i = 0; i < 5; i++) await createEvent(admin.cookie, { code: `P-${i}`, startsAt: new Date(Date.now() + (24 + i) * HOUR).toISOString() });
+    for (let i = 0; i < 5; i++)
+      await createEvent(admin.cookie, { code: `P-${i}`, startsAt: new Date(Date.now() + (24 + i) * HOUR).toISOString() });
     const page2 = await api("/api/events?limit=2&page=2");
     expect(page2.json.events.map((e: { code: string }) => e.code)).toEqual(["P-2", "P-3"]);
     expect(page2.json).toMatchObject({ total: 5, page: 2, limit: 2 });

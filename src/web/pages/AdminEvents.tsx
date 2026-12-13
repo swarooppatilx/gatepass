@@ -9,18 +9,31 @@ import { formatDateTime, formatPrice } from "../lib/format";
 
 export function AdminEvents() {
   const navigate = useNavigate();
-  const { data, isPending, error } = useQuery({ queryKey: ["admin-events"], queryFn: async () => (await api<{ events: EventDto[] }>("/api/admin/events")).events });
+  const { data, isPending, error } = useQuery({
+    queryKey: ["admin-events"],
+    queryFn: async () => (await api<{ events: EventDto[] }>("/api/admin/events")).events,
+  });
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Events</h1>
-        <LinkButton href="/admin/events/new" variant="primary" icon={PlusIcon} onClick={(e) => { e.preventDefault(); navigate("/admin/events/new"); }}>
+        <LinkButton
+          href="/admin/events/new"
+          variant="primary"
+          icon={PlusIcon}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate("/admin/events/new");
+          }}
+        >
           New event
         </LinkButton>
       </div>
       {isPending ? (
-        <div className="flex justify-center py-20"><Loader size="lg" /></div>
+        <div className="flex justify-center py-20">
+          <Loader size="lg" />
+        </div>
       ) : error ? (
         <Empty title="Couldn't load events" description={errorMessage(error)} />
       ) : data.length === 0 ? (
@@ -56,7 +69,15 @@ export function AdminEvents() {
                     {ev.availableSeats} / {ev.totalSeats}
                   </Table.Cell>
                   <Table.Cell>
-                    <LinkButton href={`/admin/events/${ev.id}`} variant="secondary" size="sm" onClick={(e) => { e.preventDefault(); navigate(`/admin/events/${ev.id}`); }}>
+                    <LinkButton
+                      href={`/admin/events/${ev.id}`}
+                      variant="secondary"
+                      size="sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(`/admin/events/${ev.id}`);
+                      }}
+                    >
                       Manage
                     </LinkButton>
                   </Table.Cell>
@@ -84,7 +105,9 @@ export function NewEvent() {
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <h1 className="text-3xl font-bold tracking-tight">New event</h1>
       <EventForm onSubmit={(p) => create.mutate(p)} error={create.error} submitting={create.isPending} />
-      <Button variant="ghost" onClick={() => navigate("/admin")}>Cancel</Button>
+      <Button variant="ghost" onClick={() => navigate("/admin")}>
+        Cancel
+      </Button>
     </div>
   );
 }

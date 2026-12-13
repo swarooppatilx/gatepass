@@ -9,7 +9,10 @@ import { CATEGORY_LABEL, fromLocalInput, toLocalInput } from "../lib/format";
 
 // The form edits rupees and a local datetime; submit converts to the API's paise + UTC ISO.
 const formSchema = z.object({
-  code: z.string().trim().regex(/^[A-Za-z0-9-]{2,24}$/, "2-24 letters, digits or hyphens"),
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9-]{2,24}$/, "2-24 letters, digits or hyphens"),
   name: z.string().trim().min(3, "At least 3 characters").max(120),
   description: z.string().max(4000),
   venue: z.string().trim().min(2, "Enter a venue").max(160),
@@ -20,13 +23,41 @@ const formSchema = z.object({
 });
 type FormValues = z.infer<typeof formSchema>;
 
-export type EventPayload = { code: string; name: string; description: string; venue: string; category: string; startsAt: string; pricePaise: number; totalSeats?: number };
+export type EventPayload = {
+  code: string;
+  name: string;
+  description: string;
+  venue: string;
+  category: string;
+  startsAt: string;
+  pricePaise: number;
+  totalSeats?: number;
+};
 
-export function EventForm({ event, onSubmit, error, submitting }: { event?: EventDto; onSubmit: (p: EventPayload) => void; error?: unknown; submitting: boolean }) {
+export function EventForm({
+  event,
+  onSubmit,
+  error,
+  submitting,
+}: {
+  event?: EventDto;
+  onSubmit: (p: EventPayload) => void;
+  error?: unknown;
+  submitting: boolean;
+}) {
   const { register, control, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: event
-      ? { code: event.code, name: event.name, description: event.description, venue: event.venue, category: event.category, startsAt: toLocalInput(event.startsAt), price: event.pricePaise / 100, totalSeats: event.totalSeats }
+      ? {
+          code: event.code,
+          name: event.name,
+          description: event.description,
+          venue: event.venue,
+          category: event.category,
+          startsAt: toLocalInput(event.startsAt),
+          price: event.pricePaise / 100,
+          totalSeats: event.totalSeats,
+        }
       : { category: "concert", description: "" },
   });
   const e = formState.errors;
@@ -59,8 +90,26 @@ export function EventForm({ event, onSubmit, error, submitting }: { event?: Even
         )}
       />
       <Input label="Starts" type="datetime-local" error={e.startsAt?.message} {...register("startsAt")} />
-      <Input label="Ticket price (₹)" type="number" step="0.01" min="0" inputMode="decimal" description="0 for a free event" error={e.price?.message} {...register("price", { valueAsNumber: true })} />
-      {!event && <Input label="Total seats" type="number" min="1" inputMode="numeric" error={e.totalSeats?.message} {...register("totalSeats", { valueAsNumber: true })} />}
+      <Input
+        label="Ticket price (₹)"
+        type="number"
+        step="0.01"
+        min="0"
+        inputMode="decimal"
+        description="0 for a free event"
+        error={e.price?.message}
+        {...register("price", { valueAsNumber: true })}
+      />
+      {!event && (
+        <Input
+          label="Total seats"
+          type="number"
+          min="1"
+          inputMode="numeric"
+          error={e.totalSeats?.message}
+          {...register("totalSeats", { valueAsNumber: true })}
+        />
+      )}
       <div className="sm:col-span-2">
         <InputArea label="Description" minRows={3} error={e.description?.message} {...register("description")} />
       </div>
