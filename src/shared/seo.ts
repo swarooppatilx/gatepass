@@ -31,15 +31,15 @@ const DEFAULT_IMAGE = (origin: string): SocialImage => ({
 
 export const indexableEvent = (e: Pick<EventDto, "startsAt">, now: number) => Date.parse(e.startsAt) > now - RETENTION_DAYS * DAY;
 
-/** Crawlers ignore SVG, so bundled artwork is shared through a JPEG twin; Cloudinary covers get a 1200x630 JPEG rendition. */
+/** Bundled photos have a 1200x630 twin for link previews; Cloudinary covers get a 1200x630 JPEG rendition. */
 export function socialImage(event: Pick<EventLike, "name" | "venue" | "category" | "imageUrl">, origin: string): SocialImage {
   const alt = `${event.name} at ${event.venue}`;
   const url = event.imageUrl;
   if (url?.startsWith("https://res.cloudinary.com/") && url.includes("/image/upload/")) {
     return { url: url.replace("/image/upload/", "/image/upload/c_fill,w_1200,h_630,f_jpg,q_auto/"), alt, width: 1200, height: 630 };
   }
-  if (url?.startsWith("/seed/") && url.endsWith(".svg")) {
-    return { url: `${origin}${url.replace(/\.svg$/, "-og.jpg")}`, alt, width: 1200, height: 630 };
+  if (url?.startsWith("/seed/") && url.endsWith(".jpg")) {
+    return { url: `${origin}${url.replace(/\.jpg$/, "-og.jpg")}`, alt, width: 1200, height: 630 };
   }
   const art = CATEGORY_INFO[event.category]?.art;
   return art

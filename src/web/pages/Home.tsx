@@ -238,7 +238,7 @@ function NextUp({ event }: { event: EventDto }) {
   return (
     <Link
       to={eventPath(event)}
-      className="group relative block aspect-video overflow-hidden rounded-2xl ring-1 ring-kumo-hairline focus-visible:outline-2"
+      className="group relative hidden aspect-video overflow-hidden rounded-2xl lg:block ring-1 ring-kumo-hairline focus-visible:outline-2"
     >
       <Poster
         event={event}
@@ -246,7 +246,7 @@ function NextUp({ event }: { event: EventDto }) {
         sizes="(min-width: 1024px) 50vw, 100vw"
         className="transition-transform duration-300 group-hover:scale-[1.02]"
       />
-      <div className="absolute inset-x-0 bottom-0 bg-kumo-contrast/80 p-4 text-kumo-inverse">
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-kumo-contrast/90 via-kumo-contrast/60 to-transparent p-4 pt-14 text-kumo-inverse">
         <p className="text-xs font-semibold tracking-[0.15em] uppercase">Next up</p>
         <p className="mt-1 text-lg leading-tight font-semibold">{event.name}</p>
         <p className="mt-1 hidden text-sm sm:block">

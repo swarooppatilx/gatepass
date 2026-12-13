@@ -127,11 +127,11 @@ describe("social images", () => {
     expect(img.alt).toContain("Pune Tech Summit 2027");
   });
 
-  it("maps bundled artwork to its raster twin, because crawlers ignore SVG", () => {
-    expect(socialImage(event({ imageUrl: "/seed/concert.svg" }), ORIGIN).url).toBe(`${ORIGIN}/seed/concert-og.jpg`);
+  it("maps bundled photos to their 1200x630 share image", () => {
+    expect(socialImage(event({ imageUrl: "/seed/concert.jpg" }), ORIGIN).url).toBe(`${ORIGIN}/seed/concert-og.jpg`);
   });
 
-  it("falls back to category artwork, then to the branded default", () => {
+  it("falls back to category photography, then to the branded default", () => {
     expect(socialImage(event({ category: "sports" }), ORIGIN).url).toBe(`${ORIGIN}/seed/sports-og.jpg`);
     expect(socialImage(event({ category: "other" }), ORIGIN).url).toBe(`${ORIGIN}/og-default.png`);
   });

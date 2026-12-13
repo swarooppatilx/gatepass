@@ -10,6 +10,7 @@ import {
   WrenchIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType } from "react";
+import { CATEGORY_INFO } from "../../shared/categories";
 import type { EventDto } from "../../shared/types";
 import { dayMonth } from "../lib/format";
 
@@ -54,15 +55,18 @@ export function Poster({
   priority?: boolean;
   sizes?: string;
 }) {
-  if (event.imageUrl) {
-    const cdn = isCloudinary(event.imageUrl);
+  // The organizer's upload, else the bundled photo for the category, else the typographic poster below.
+  const art = CATEGORY_INFO[event.category]?.art;
+  const url = event.imageUrl ?? (art ? `/seed/${art}.jpg` : null);
+  if (url) {
+    const cdn = isCloudinary(url);
     return (
       <div className={cn("relative size-full overflow-hidden", className)}>
         <img
-          src={cdn ? rendition(event.imageUrl, 900) : event.imageUrl}
-          srcSet={cdn ? WIDTHS.map((w) => `${rendition(event.imageUrl as string, w)} ${w}w`).join(", ") : undefined}
+          src={cdn ? rendition(url, 900) : url}
+          srcSet={cdn ? WIDTHS.map((w) => `${rendition(url, w)} ${w}w`).join(", ") : undefined}
           sizes={cdn ? sizes : undefined}
-          alt={`${event.name} event artwork`}
+          alt={event.imageUrl ? `${event.name} event artwork` : ""}
           width={1200}
           height={675}
           loading={priority ? "eager" : "lazy"}

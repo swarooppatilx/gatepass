@@ -3,7 +3,7 @@
 const DAY = 86_400_000;
 const now = Date.now();
 
-// Original illustrations in public/seed/, one per event, served by the app itself (no external image host).
+// Unsplash photos (free Unsplash License) in public/seed/, one per event, served by the app itself (no external image host).
 const ART: Record<string, string> = {
   "BLR-SUNSET-LIVE": "concert",
   "MUM-JAZZ-NIGHT": "jazz",
@@ -169,7 +169,7 @@ const CITY: Record<string, string> = {
 };
 const city = (code: string) => q(CITY[code.slice(0, 3)] ?? "");
 
-const art = (code: string) => (ART[code] ? q(`/seed/${ART[code]}.svg`) : "NULL");
+const art = (code: string) => (ART[code] ? q(`/seed/${ART[code]}.jpg`) : "NULL");
 const rows = events.map(([code, name, desc, venue, cat, days, hour, price, seats]) => {
   const d = new Date(now + days * DAY);
   // Local start hour is IST (UTC+5:30): store the matching UTC instant.
