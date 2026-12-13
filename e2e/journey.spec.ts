@@ -1,7 +1,6 @@
 import { type BrowserContext, type Page, expect, test } from "@playwright/test";
 import { createEventViaUi, promote, registerViaApi, signIn, signUpViaUi, uid, visitorContext } from "./helpers";
 
-
 async function newSession(browser: import("@playwright/test").Browser): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await visitorContext(browser);
   return { ctx, page: await ctx.newPage() };
