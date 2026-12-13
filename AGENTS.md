@@ -26,7 +26,7 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 - Identity and role come only from the server-side session; never from the request body. Role cannot be set via any API.
 - Every privileged endpoint enforces its own role check; ownership failures return 404, not 403.
 - Validate all input with Zod; parameterized SQL only; safe error bodies (no stack traces). No tokens in localStorage; never disable CSRF/trusted-origin checks.
-- Turnstile is verified server-side and fails closed once a site key is configured. Better Auth rate limiting is database-backed.
+- Turnstile is verified server-side and fails closed once a site key is configured. Better Auth rate limiting is database-backed; app-level limits (`worker/rate-limit.ts`) use the same table. New accounts must verify their email (`REQUIRE_EMAIL_VERIFICATION` in `wrangler.jsonc`; blank it in `.dev.vars` locally). Reset and verification links are single-use and expire after an hour, resets revoke every session, and auth failures never reveal whether an account exists. Post-sign-in redirects go through `shared/redirect.ts`. Security log lines (`worker/security-log.ts`) must never contain passwords, tokens, emails or ticket credentials.
 - Do not weaken password hashing to fit Workers CPU limits.
 - Secrets: `.dev.vars` locally (ignored), Worker secrets in production (`BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY`). Never commit them.
 
