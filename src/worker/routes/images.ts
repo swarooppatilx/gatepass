@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { AppError } from "../errors";
 import { type AppEnv, requireRole, requireUser } from "../middleware";
+import { limit } from "../rate-limit";
 import { ALLOWED_IMAGE_FORMATS, MAX_IMAGE_BYTES, cloudinaryConfig, destroyAsset, fetchAsset, sha1Hex } from "../services/cloudinary";
 import { getEvent, setEventImage, toEventDto } from "../services/events";
 import { jsonBody, parse } from "../validate";
@@ -12,7 +13,7 @@ import { jsonBody, parse } from "../validate";
  * validates that, rather than trusting anything the client says about the file.
  */
 export const imageUpload = new Hono<AppEnv>();
-imageUpload.use("/:id/image/*", requireUser, requireRole("admin"));
+imageUpload.use("/:id/image/*", requireUser, requireRole("admin"), limit("image", 30, 60));
 imageUpload.use("/:id/image", requireUser, requireRole("admin"));
 
 imageUpload.post("/:id/image/signature", async (c) => {

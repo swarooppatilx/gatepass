@@ -24,3 +24,15 @@ export async function turnstileGuard(
     return false; // Turnstile unreachable: refuse rather than let bots through
   }
 }
+
+// Endpoints that create accounts, test credentials or make the app send email: the ones bots abuse.
+const GATED = new Set([
+  "/api/auth/register",
+  "/api/auth/login",
+  "/api/auth/sign-up/email",
+  "/api/auth/sign-in/email",
+  "/api/auth/request-password-reset",
+  "/api/auth/forget-password",
+  "/api/auth/send-verification-email",
+]);
+export const isTurnstileGated = (method: string, path: string) => method === "POST" && GATED.has(path);

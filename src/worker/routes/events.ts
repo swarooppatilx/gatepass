@@ -2,13 +2,14 @@ import { type Context, Hono } from "hono";
 import { addSeatsSchema, bookSchema, createEventSchema, searchSchema, updateEventSchema } from "../../shared/schemas";
 import { AppError } from "../errors";
 import { type AppEnv, requireRole, requireUser } from "../middleware";
+import { limit } from "../rate-limit";
 import { bookTickets, getOwnBooking } from "../services/bookings";
 import { bookingConfirmation, sendEmail } from "../services/email";
 import { addSeats, createEvent, deleteEvent, getEvent, searchEvents, toEventDto, updateEvent } from "../services/events";
 import { jsonBody, parse } from "../validate";
 
 const events = new Hono<AppEnv>();
-const adminOnly = [requireUser, requireRole("admin")] as const;
+const adminOnly = [requireUser, requireRole("admin"), limit("admin-write", 120, 60)] as const;
 
 const list = async (c: Context<AppEnv>) => c.json(await searchEvents(c.env, parse(searchSchema, c.req.query())));
 
@@ -36,7 +37,7 @@ events.post("/:id/add-seats", ...adminOnly, async (c) => {
   return c.json({ event: toEventDto(await addSeats(c.env, c.req.param("id"), seats)) });
 });
 
-events.post("/:id/book", requireUser, async (c) => {
+events.post("/:id/book", requireUser, limit("book", 30, 60), async (c) => {
   const key = c.req.header("idempotency-key");
   if (!key || key.length > 128)
     throw new AppError(400, "IDEMPOTENCY_KEY_REQUIRED", "An Idempotency-Key header (max 128 chars) is required");

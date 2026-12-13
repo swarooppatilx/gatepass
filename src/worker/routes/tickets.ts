@@ -1,15 +1,18 @@
 import { Hono } from "hono";
 import { checkInSchema } from "../../shared/schemas";
 import { type AppEnv, requireRole, requireUser } from "../middleware";
+import { limit } from "../rate-limit";
 import { eventOverview, eventTickets } from "../services/admin";
 import { ADMISSION_WINDOW_MS, checkInTicket, verifyTicket } from "../services/checkin";
 import { listAdmissionEvents, listAllEvents } from "../services/events";
 import { jsonBody, parse } from "../validate";
 
 const staffOnly = [requireUser, requireRole("staff", "admin")] as const;
+// A gate scanner is legitimately busy, but a stolen staff session should not be able to guess credentials unthrottled.
+const scan = [...staffOnly, limit("scan", 240, 60)] as const;
 
 export const checkIn = new Hono<AppEnv>();
-checkIn.post("/", ...staffOnly, async (c) => {
+checkIn.post("/", ...scan, async (c) => {
   const { credential, eventId } = parse(checkInSchema, await jsonBody(c.req.raw));
   return c.json(await checkInTicket(c.env, credential, eventId, c.var.user.id));
 });
@@ -17,7 +20,7 @@ checkIn.post("/", ...staffOnly, async (c) => {
 checkIn.get("/events", ...staffOnly, async (c) => c.json({ events: await listAdmissionEvents(c.env, ADMISSION_WINDOW_MS) }));
 
 export const tickets = new Hono<AppEnv>();
-tickets.post("/verify", ...staffOnly, async (c) => {
+tickets.post("/verify", ...scan, async (c) => {
   const { credential, eventId } = parse(checkInSchema, await jsonBody(c.req.raw));
   return c.json(await verifyTicket(c.env, credential, eventId));
 });

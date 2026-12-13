@@ -97,3 +97,57 @@ export function bookingCancellation(env: Env, user: Pick<SessionUser, "name" | "
     html: layout("Your booking was cancelled", rows, note, { href: url, label: "Find another event" }),
   };
 }
+
+type Recipient = { email: string; name: string };
+
+function accountMail(to: string, subject: string, heading: string, paragraphs: string[], link?: { href: string; label: string }): Mail {
+  const text = [...paragraphs, ...(link ? [link.href] : [])].join("\n\n");
+  const html = `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;color:#111827"><h1 style="font-size:20px">${escapeHtml(heading)}</h1>${paragraphs
+    .map((p) => `<p style="font-size:14px">${escapeHtml(p)}</p>`)
+    .join(
+      "",
+    )}${link ? `<p><a href="${escapeHtml(link.href)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${escapeHtml(link.label)}</a></p>` : ""}</div>`;
+  return { to, subject, text, html };
+}
+
+export const verificationMail = (user: Recipient, url: string) =>
+  accountMail(
+    user.email,
+    "Verify your Gatepass email",
+    "Confirm your email address",
+    [
+      `Hi ${user.name}, confirm this address to finish creating your account. The link works once and expires in 1 hour.`,
+      "If you didn't sign up, you can ignore this email.",
+    ],
+    { href: url, label: "Verify email" },
+  );
+
+export const passwordResetMail = (user: Recipient, url: string) =>
+  accountMail(
+    user.email,
+    "Reset your Gatepass password",
+    "Reset your password",
+    [
+      "We received a request to reset your password. The link works once and expires in 1 hour.",
+      "If you didn't ask for this, ignore this email: your password stays as it is.",
+    ],
+    { href: url, label: "Choose a new password" },
+  );
+
+export const passwordChangedMail = (user: Recipient) =>
+  accountMail(user.email, "Your Gatepass password was changed", "Your password was changed", [
+    "The password for your account was just changed, and any other devices were signed out.",
+    "If this wasn't you, reset your password straight away from the sign-in page.",
+  ]);
+
+export const existingAccountMail = (user: Recipient, signInUrl: string) =>
+  accountMail(
+    user.email,
+    "You already have a Gatepass account",
+    "Someone tried to sign up with your email",
+    [
+      "Someone just tried to create an account with this email address, but you already have one.",
+      "If it was you, sign in or reset your password. If not, you can ignore this email.",
+    ],
+    { href: signInUrl, label: "Sign in" },
+  );

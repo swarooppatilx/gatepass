@@ -2,6 +2,7 @@ import { createMiddleware } from "hono/factory";
 import type { Role, SessionUser } from "../shared/types";
 import { getAuth } from "./auth";
 import { AppError } from "./errors";
+import { securityLog } from "./security-log";
 
 export type AppEnv = { Bindings: Env; Variables: { user: SessionUser } };
 
@@ -19,5 +20,7 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
 export const requireRole = (...roles: Role[]) =>
   createMiddleware<AppEnv>(async (c, next) => {
     if (!roles.includes(c.var.user.role)) throw new AppError(403, "FORBIDDEN", "You don't have permission to do that");
+    if (c.req.method !== "GET")
+      securityLog("privileged_action", { user: c.var.user.id, role: c.var.user.role, method: c.req.method, path: c.req.path });
     await next();
   });

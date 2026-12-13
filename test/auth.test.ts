@@ -1,42 +1,44 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { api, signUp } from "./helpers";
+import { api, login, register, signUp } from "./helpers";
 
 describe("authentication", () => {
-  it("registers a user, sets a secure session cookie and never exposes password data", async () => {
+  it("registers an unverified user without a session, then sets a secure session cookie on sign-in", async () => {
     const res = await api("/api/auth/register", {
       method: "POST",
       body: { name: "Asha", email: "asha@example.com", password: "correct-horse-battery" },
     });
     expect(res.status).toBe(200);
     expect(res.json.user.email).toBe("asha@example.com");
+    expect(res.json.user.emailVerified).toBe(false);
+    expect(res.headers.getSetCookie()).toEqual([]);
     expect(JSON.stringify(res.json)).not.toMatch(/password|hash/i);
-    const cookie = res.headers.getSetCookie().join(";");
+
+    await env.DB.prepare("UPDATE user SET email_verified = 1 WHERE email = 'asha@example.com'").run();
+    const session = await login("asha@example.com");
+    const cookie = session.headers.getSetCookie().join(";");
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/Secure/i);
+    expect(JSON.stringify(session.json)).not.toMatch(/password|hash/i);
   });
 
   it("logs in with correct credentials and rejects a wrong password", async () => {
-    await api("/api/auth/register", {
-      method: "POST",
-      body: { name: "Asha", email: "asha@example.com", password: "correct-horse-battery" },
-    });
-    const ok = await api("/api/auth/login", { method: "POST", body: { email: "asha@example.com", password: "correct-horse-battery" } });
-    expect(ok.status).toBe(200);
-    const bad = await api("/api/auth/login", { method: "POST", body: { email: "asha@example.com", password: "wrong-password-1" } });
-    expect(bad.status).toBe(401);
+    await register("asha@example.com", "Asha");
+    await env.DB.prepare("UPDATE user SET email_verified = 1 WHERE email = 'asha@example.com'").run();
+    expect((await login("asha@example.com")).status).toBe(200);
+    expect((await login("asha@example.com", "wrong-password-1")).status).toBe(401);
   });
 
-  it("rejects short passwords and duplicate emails", async () => {
+  it("rejects short passwords, and a duplicate email creates no second account", async () => {
     const short = await api("/api/auth/register", { method: "POST", body: { name: "A", email: "a@example.com", password: "short" } });
     expect(short.status).toBe(400);
-    await signUp();
-    const u = await env.DB.prepare("SELECT email FROM user LIMIT 1").first<{ email: string }>();
-    const dup = await api("/api/auth/register", {
-      method: "POST",
-      body: { name: "B", email: u!.email, password: "correct-horse-battery" },
-    });
-    expect(dup.status).toBeGreaterThanOrEqual(400);
+    const owner = await signUp();
+    const dup = await register(owner.email, "B");
+    // The reply is the same as for a new address (so it reveals nothing), but no account is added or changed.
+    expect(dup.status).toBe(200);
+    const rows = await env.DB.prepare("SELECT name FROM user WHERE email = ?").bind(owner.email).all<{ name: string }>();
+    expect(rows.results).toEqual([{ name: "Test User" }]);
+    expect((await login(owner.email)).status).toBe(200);
   });
 
   it("ignores a role supplied at registration (no self-service privilege escalation)", async () => {

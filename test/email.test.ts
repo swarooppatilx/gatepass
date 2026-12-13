@@ -13,6 +13,9 @@ function fakeResend(status = 200) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname !== "api.resend.com") throw new Error(`unexpected fetch ${url}`);
+    // Account emails (sent while these tests create their users) are covered in account.test.ts.
+    if (/verify your|reset your|already have|password was changed/i.test(JSON.parse(String(init?.body)).subject))
+      return Response.json({ id: "email_0" });
     sent.push({ auth: new Headers(init?.headers).get("authorization"), body: JSON.parse(String(init?.body)) });
     return status === 200 ? Response.json({ id: "email_1" }) : Response.json({ message: "nope" }, { status });
   });
