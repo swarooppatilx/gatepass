@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import type { BookingDto } from "../../shared/types";
 import { bookings, events, tickets } from "../db/schema";
 import { AppError } from "../errors";
 import { isConstraintError } from "../validate";
@@ -117,7 +118,7 @@ export async function cancelBooking(env: Env, userId: string, bookingId: string,
   throw new AppError(409, "BOOKING_CHECKED_IN", "Tickets from this booking were already used");
 }
 
-export async function listBookings(env: Env, userId: string, opts: { bookingId?: string; limit?: number } = {}) {
+export async function listBookings(env: Env, userId: string, opts: { bookingId?: string; limit?: number } = {}): Promise<BookingDto[]> {
   const db = drizzle(env.DB);
   const rows = await db
     .select({ booking: bookings, event: events })

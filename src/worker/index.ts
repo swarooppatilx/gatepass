@@ -48,6 +48,8 @@ app.route("/api/bookings", bookings);
 app.route("/api/check-in", checkIn);
 app.route("/api/tickets", tickets);
 app.route("/api/admin", admin);
+// Public, non-secret runtime config for the SPA (Turnstile site keys are meant to be public).
+app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KEY }));
 app.get("/api/me", requireUser, (c) => c.json({ user: c.var.user }));
 
 export default app;

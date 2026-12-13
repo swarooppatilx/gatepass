@@ -1,0 +1,86 @@
+import { Button, LinkButton, Loader } from "@cloudflare/kumo";
+import { QrCodeIcon, SignOutIcon, TicketIcon } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { api } from "../lib/api";
+import { useMe } from "../lib/queries";
+
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-md px-3 py-1.5 text-sm font-medium transition ${isActive ? "bg-kumo-tint text-kumo-default" : "text-kumo-subtle hover:text-kumo-default"}`;
+
+export function Layout() {
+  const { data: user, isPending } = useMe();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await api("/api/auth/sign-out", { method: "POST", body: {} });
+    qc.clear();
+    navigate("/");
+  }
+
+  const go = (to: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    navigate(to);
+  };
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-20 border-b border-kumo-hairline bg-kumo-base/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
+            <TicketIcon weight="fill" className="size-6 text-kumo-brand" aria-hidden />
+            Gatepass
+          </Link>
+          <nav aria-label="Main" className="flex flex-1 items-center gap-1">
+            <NavLink to="/" end className={navClass}>
+              Discover
+            </NavLink>
+            {user && (
+              <NavLink to="/bookings" className={navClass}>
+                My tickets
+              </NavLink>
+            )}
+            {user?.role === "admin" && (
+              <NavLink to="/admin" className={navClass}>
+                Admin
+              </NavLink>
+            )}
+            {(user?.role === "admin" || user?.role === "staff") && (
+              <NavLink to="/scan" className={navClass}>
+                <span className="inline-flex items-center gap-1">
+                  <QrCodeIcon aria-hidden className="size-4" /> Check-in
+                </span>
+              </NavLink>
+            )}
+          </nav>
+          {isPending ? (
+            <Loader size="sm" />
+          ) : user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden text-sm text-kumo-subtle sm:inline">{user.name}</span>
+              <Button variant="ghost" size="sm" icon={SignOutIcon} onClick={signOut}>
+                Sign out
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <LinkButton href="/login" variant="ghost" size="sm" onClick={go("/login")}>
+                Sign in
+              </LinkButton>
+              <LinkButton href="/register" variant="primary" size="sm" onClick={go("/register")}>
+                Sign up
+              </LinkButton>
+            </div>
+          )}
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <Outlet />
+      </main>
+      <footer className="border-t border-kumo-hairline py-6 text-center text-sm text-kumo-subtle">
+        Gatepass · Sample events are marked “Sample” and are not real listings.
+      </footer>
+    </div>
+  );
+}

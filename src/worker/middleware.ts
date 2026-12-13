@@ -1,8 +1,8 @@
 import { createMiddleware } from "hono/factory";
-import { type Role, getAuth } from "./auth";
+import type { Role, SessionUser } from "../shared/types";
+import { getAuth } from "./auth";
 import { AppError } from "./errors";
 
-export type SessionUser = { id: string; name: string; email: string; role: Role };
 export type AppEnv = { Bindings: Env; Variables: { user: SessionUser } };
 
 /** Resolves the session server-side on every request; identity never comes from the client body. */

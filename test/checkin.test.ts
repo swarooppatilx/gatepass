@@ -147,3 +147,28 @@ describe("admin visibility", () => {
     expect((await api(`/api/admin/events/${event.id}/overview`, { cookie: staff.cookie })).status).toBe(403);
   });
 });
+
+describe("gate and admin event lists", () => {
+  it("staff see events whose admission window is open, including ones that already started", async () => {
+    const { admin, staff, user } = await setup(1);
+    const live = await createEvent(admin.cookie, { code: "LIVE-NOW" });
+    const over = await createEvent(admin.cookie, { code: "LONG-OVER" });
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 2 * HOUR, live.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 30 * HOUR, over.id).run();
+    const res = await api("/api/check-in/events", { cookie: staff.cookie });
+    expect(res.status).toBe(200);
+    const codes = res.json.events.map((e: { code: string }) => e.code);
+    expect(codes).toContain("LIVE-NOW");
+    expect(codes).not.toContain("LONG-OVER");
+    expect((await api("/api/check-in/events", { cookie: user.cookie })).status).toBe(403);
+  });
+
+  it("admins can list every event, past ones included; others cannot", async () => {
+    const { admin, staff } = await setup(1);
+    const old = await createEvent(admin.cookie, { code: "OLD-ONE" });
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 90 * HOUR, old.id).run();
+    const res = await api("/api/admin/events", { cookie: admin.cookie });
+    expect(res.json.events.map((e: { code: string }) => e.code)).toContain("OLD-ONE");
+    expect((await api("/api/admin/events", { cookie: staff.cookie })).status).toBe(403);
+  });
+});

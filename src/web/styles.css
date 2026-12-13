@@ -1,0 +1,20 @@
+@source "../../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+@import "@cloudflare/kumo/styles";
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  @apply bg-kumo-canvas text-kumo-default antialiased;
+}
+/* Keyboard users get a clear ring on custom interactive surfaces (event cards, etc.) */
+a:focus-visible {
+  outline: 2px solid var(--color-kumo-ring, currentColor);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

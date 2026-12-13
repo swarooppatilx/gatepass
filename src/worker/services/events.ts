@@ -1,20 +1,21 @@
 import { and, asc, eq, gt, gte, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { CreateEventInput, SearchParams, UpdateEventInput } from "../../shared/schemas";
+import type { EventDto } from "../../shared/types";
 import { events } from "../db/schema";
 import { AppError } from "../errors";
 import { isConstraintError } from "../validate";
 
 type EventRow = typeof events.$inferSelect;
 
-export function toEventDto(row: EventRow, now = Date.now()) {
+export function toEventDto(row: EventRow, now = Date.now()): EventDto {
   return {
     id: row.id,
     code: row.code,
     name: row.name,
     description: row.description,
     venue: row.venue,
-    category: row.category,
+    category: row.category as EventDto["category"], // CHECK-less column: validated on write by createEventSchema
     startsAt: new Date(row.startsAt).toISOString(),
     pricePaise: row.pricePaise,
     totalSeats: row.totalSeats,
@@ -25,7 +26,6 @@ export function toEventDto(row: EventRow, now = Date.now()) {
     isSeed: row.isSeed,
   };
 }
-export type EventDto = ReturnType<typeof toEventDto>;
 
 const codeTaken = () => new AppError(409, "EVENT_CODE_TAKEN", "An event with this code already exists");
 const notFound = () => new AppError(404, "EVENT_NOT_FOUND", "Event not found");

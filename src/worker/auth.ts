@@ -3,8 +3,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./db/schema";
 
-export const ROLES = ["user", "staff", "admin"] as const;
-export type Role = (typeof ROLES)[number];
 
 // Better Auth is cheap to construct but env is only known per request; cache per env object.
 const cache = new WeakMap<object, ReturnType<typeof build>>();

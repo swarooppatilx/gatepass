@@ -1,0 +1,128 @@
+import { Banner, Button, Empty, LinkButton, Loader, Text } from "@cloudflare/kumo";
+import { CalendarBlankIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { MAX_TICKETS_PER_BOOKING } from "../../shared/schemas";
+import { AvailabilityBadge } from "../components/EventCard";
+import { Poster } from "../components/Poster";
+import { ApiError, errorMessage } from "../lib/api";
+import { CATEGORY_LABEL, formatLongDate, formatPrice, formatTime } from "../lib/format";
+import { useBook, useEvent, useMe } from "../lib/queries";
+
+export function EventDetail() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const { data: event, isPending, error } = useEvent(id);
+  const { data: user } = useMe();
+  const book = useBook(id);
+  const [quantity, setQuantity] = useState(1);
+  // One key per (event, quantity) attempt: retrying the same click can never create a second booking.
+  const [attempt, setAttempt] = useState(() => crypto.randomUUID());
+
+  if (isPending) return <div className="flex justify-center py-24"><Loader size="lg" /></div>;
+  if (error || !event) {
+    const missing = error instanceof ApiError && error.status === 404;
+    return <Empty title={missing ? "Event not found" : "Couldn't load this event"} description={missing ? "It may have been removed." : errorMessage(error)} contents={<LinkButton href="/">Back to events</LinkButton>} />;
+  }
+
+  const max = Math.max(1, Math.min(MAX_TICKETS_PER_BOOKING, event.availableSeats));
+  const closed = event.soldOut || event.started;
+  const total = event.pricePaise * quantity;
+
+  const change = (q: number) => {
+    setQuantity(q);
+    setAttempt(crypto.randomUUID());
+  };
+
+  async function submit() {
+    if (!user) return navigate("/login", { state: { from: `/events/${id}` } });
+    try {
+      const { booking } = await book.mutateAsync({ tickets: quantity, key: attempt });
+      navigate(`/bookings/${booking.id}`, { state: { justBooked: true } });
+    } catch {
+      setAttempt(crypto.randomUUID()); // a definite failure: the next click is a new attempt
+    }
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <div className="flex flex-col gap-6">
+        <div className="aspect-[16/8] overflow-hidden rounded-xl">
+          <Poster event={event} />
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Text variant="secondary" size="xs" bold>
+              {CATEGORY_LABEL[event.category]?.toUpperCase()}
+            </Text>
+            <AvailabilityBadge event={event} />
+            {event.isSeed && <Text variant="secondary" size="xs">Sample event</Text>}
+          </div>
+          <Text variant="heading1" as="h1">
+            {event.name}
+          </Text>
+          <div className="flex flex-col gap-1.5 text-kumo-strong">
+            <span className="flex items-center gap-2">
+              <CalendarBlankIcon className="size-5 text-kumo-subtle" aria-hidden />
+              {formatLongDate(event.startsAt)} · {formatTime(event.startsAt)}
+            </span>
+            <span className="flex items-center gap-2">
+              <MapPinIcon className="size-5 text-kumo-subtle" aria-hidden />
+              {event.venue}
+            </span>
+          </div>
+          {event.description && <p className="max-w-prose whitespace-pre-line text-kumo-strong">{event.description}</p>}
+          <Text variant="mono-secondary" size="xs">
+            Event code {event.code}
+          </Text>
+        </div>
+      </div>
+
+      <aside className="lg:sticky lg:top-20 lg:self-start">
+        <div className="flex flex-col gap-4 rounded-xl bg-kumo-base p-5 ring ring-kumo-hairline">
+          <div className="flex items-baseline justify-between">
+            <Text variant="heading2" as="p">
+              {formatPrice(event.pricePaise)}
+            </Text>
+            <Text variant="secondary" size="sm">
+              per ticket
+            </Text>
+          </div>
+
+          {closed ? (
+            <Banner variant="secondary" title={event.started ? "This event has already started" : "This event is sold out"} />
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <span id="qty-label" className="text-sm font-medium">
+                  Tickets
+                </span>
+                <div role="group" aria-labelledby="qty-label" className="flex items-center gap-3">
+                  <Button variant="secondary" shape="square" icon={MinusIcon} aria-label="Fewer tickets" disabled={quantity <= 1} onClick={() => change(quantity - 1)} />
+                  <span aria-live="polite" className="w-6 text-center text-lg font-semibold tabular-nums">
+                    {quantity}
+                  </span>
+                  <Button variant="secondary" shape="square" icon={PlusIcon} aria-label="More tickets" disabled={quantity >= max} onClick={() => change(quantity + 1)} />
+                </div>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-kumo-hairline pt-3">
+                <span className="text-sm text-kumo-subtle">Total</span>
+                <span className="text-lg font-semibold">{formatPrice(total)}</span>
+              </div>
+            </>
+          )}
+
+          {book.isError && <Banner variant="error" title="Booking failed" description={errorMessage(book.error)} />}
+          <Button variant="primary" size="lg" disabled={closed} loading={book.isPending} onClick={submit}>
+            {closed ? (event.started ? "Event started" : "Sold out") : user ? `Book ${quantity} ticket${quantity > 1 ? "s" : ""}` : "Sign in to book"}
+          </Button>
+          {user?.role === "admin" && (
+            <LinkButton href={`/admin/events/${event.id}`} variant="ghost" icon={PencilSimpleIcon}>
+              Manage event
+            </LinkButton>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

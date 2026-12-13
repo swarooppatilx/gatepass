@@ -1,0 +1,155 @@
+import { Button, Empty, Input, Loader, Pagination, Select, Tabs, Text } from "@cloudflare/kumo";
+import { CalendarXIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { CATEGORIES } from "../../shared/schemas";
+import { EventCard } from "../components/EventCard";
+import { CATEGORY_LABEL } from "../lib/format";
+import { useEvents } from "../lib/queries";
+
+const PER_PAGE = 9;
+
+// Rupee bands in paise. "any" removes both bounds.
+const PRICE_BANDS: Record<string, { label: string; min?: number; max?: number }> = {
+  any: { label: "Any price" },
+  free: { label: "Free", max: 0 },
+  low: { label: "Under ₹500", max: 49_900 },
+  mid: { label: "₹500 – ₹1,500", min: 50_000, max: 150_000 },
+  high: { label: "₹1,500 and above", min: 150_000 },
+};
+
+const startOfDay = (d: string) => new Date(`${d}T00:00:00`).toISOString();
+const endOfDay = (d: string) => new Date(`${d}T23:59:59`).toISOString();
+
+export function Home() {
+  const [sp, setSp] = useSearchParams();
+  const q = sp.get("q") ?? "";
+  const category = sp.get("category") ?? "all";
+  const price = sp.get("price") ?? "any";
+  const from = sp.get("from") ?? "";
+  const to = sp.get("to") ?? "";
+  const page = Number(sp.get("page") ?? 1) || 1;
+
+  // Typing updates local state immediately; the URL (and so the query) follows after a pause.
+  const [draft, setDraft] = useState(q);
+  useEffect(() => setDraft(q), [q]);
+  useEffect(() => {
+    if (draft === q) return;
+    const t = setTimeout(() => update({ q: draft }), 300);
+    return () => clearTimeout(t);
+  });
+
+  function update(changes: Record<string, string>) {
+    const next = new URLSearchParams(sp);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v && v !== "all" && v !== "any") next.set(k, v);
+      else next.delete(k);
+    }
+    if (!("page" in changes)) next.delete("page");
+    setSp(next, { replace: true });
+  }
+
+  const band = PRICE_BANDS[price] ?? PRICE_BANDS.any!;
+  const params = new URLSearchParams({ page: String(page), limit: String(PER_PAGE) });
+  if (q) params.set("q", q);
+  if (category !== "all") params.set("category", category);
+  if (from) params.set("from", startOfDay(from));
+  if (to) params.set("to", endOfDay(to));
+  if (band.min !== undefined) params.set("minPrice", String(band.min));
+  if (band.max !== undefined) params.set("maxPrice", String(band.max));
+
+  const { data, isPending, isError, refetch, isPlaceholderData } = useEvents(params.toString());
+  const filtered = Boolean(q || category !== "all" || price !== "any" || from || to);
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-4 pt-2">
+        <Text variant="heading1" as="h1" className="max-w-2xl text-balance">
+          Find your next night out.
+        </Text>
+        <Text variant="secondary">Concerts, conferences, matches and more. Book in seconds, walk in with a QR code.</Text>
+        <div className="max-w-xl">
+          <Input
+            aria-label="Search events"
+            placeholder="Search by event name, venue or code"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            size="lg"
+          />
+        </div>
+      </section>
+
+      <section aria-label="Filters" className="flex flex-col gap-4">
+        <div className="-mx-4 overflow-x-auto px-4">
+          <Tabs
+            variant="underline"
+            value={category}
+            onValueChange={(v) => update({ category: v })}
+            tabs={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] ?? c }))]}
+          />
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-44">
+            <Input label="From" type="date" value={from} onChange={(e) => update({ from: e.target.value })} />
+          </div>
+          <div className="w-44">
+            <Input label="To" type="date" value={to} min={from || undefined} onChange={(e) => update({ to: e.target.value })} />
+          </div>
+          <div className="w-48">
+            <Select label="Price" hideLabel={false} value={price} onValueChange={(v) => update({ price: String(v) })}>
+              {Object.entries(PRICE_BANDS).map(([k, b]) => (
+                <Select.Option key={k} value={k}>
+                  {b.label}
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
+          {filtered && (
+            <Button variant="ghost" onClick={() => setSp({}, { replace: true })}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      </section>
+
+      <section aria-live="polite" className={isPlaceholderData ? "opacity-60 transition" : "transition"}>
+        {isPending ? (
+          <div className="flex justify-center py-20">
+            <Loader size="lg" />
+          </div>
+        ) : isError ? (
+          <Empty
+            icon={<CalendarXIcon size={40} />}
+            title="Couldn't load events"
+            description="Check your connection and try again."
+            contents={<Button onClick={() => refetch()}>Retry</Button>}
+          />
+        ) : data.events.length === 0 ? (
+          <Empty
+            icon={<MagnifyingGlassIcon size={40} />}
+            title={filtered ? "No events match your filters" : "No upcoming events yet"}
+            description={filtered ? "Try a different search or clear the filters." : "Check back soon."}
+            contents={filtered ? <Button onClick={() => setSp({}, { replace: true })}>Clear filters</Button> : undefined}
+          />
+        ) : (
+          <>
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {data.events.map((e) => (
+                <li key={e.id} className="flex">
+                  <div className="flex w-full flex-col">
+                    <EventCard event={e} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {data.total > PER_PAGE && (
+              <div className="mt-8 flex justify-center">
+                <Pagination page={page} setPage={(p) => update({ page: String(p) })} perPage={PER_PAGE} totalCount={data.total} />
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
