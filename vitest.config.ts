@@ -18,6 +18,8 @@ export default defineConfig(async () => {
             CLOUDINARY_CLOUD_NAME: "test-cloud",
             CLOUDINARY_API_KEY: "123456789012345",
             CLOUDINARY_API_SECRET: "test-cloudinary-secret",
+            RESEND_API_KEY: "re_test_key",
+            RESEND_FROM: "Gatepass <tickets@example.test>",
             APP_URL: "https://tickets.swarooppatil.com",
           },
         },
