@@ -31,7 +31,7 @@ export function Footer() {
   const account: Item[] = user
     ? [
         { to: "/bookings", label: "My tickets" },
-        { to: "/account", label: "Account" },
+        { to: "/account", label: "Account settings" },
       ]
     : [
         { to: "/login", label: "Sign in" },
@@ -42,7 +42,7 @@ export function Footer() {
     <footer className="mt-8 border-t border-kumo-hairline">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-10 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
+          <Link to="/" className="flex min-h-9 items-center gap-2 self-start font-bold tracking-tight">
             <TicketIcon weight="fill" className="size-6 text-kumo-brand" aria-hidden />
             Gatepass
           </Link>

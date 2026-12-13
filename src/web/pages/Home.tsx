@@ -1,6 +1,6 @@
 import { Button, Empty, Input, Pagination, Select, Tabs, Text } from "@cloudflare/kumo";
 import { CalendarXIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CATEGORIES } from "../../shared/schemas";
 import { homeMeta } from "../../shared/seo";
@@ -10,6 +10,7 @@ import { EventCard } from "../components/EventCard";
 import { EventCardSkeleton } from "@/components/EventCardSkeleton";
 import { SearchBox } from "@/components/SearchBox";
 import { Poster } from "../components/Poster";
+import { CATEGORY_INFO } from "@shared/categories";
 import { CATEGORY_LABEL, formatDateTime, formatPrice } from "../lib/format";
 import { usePageMeta } from "../lib/pageMeta";
 import { useDiscover, useEvents } from "../lib/queries";
@@ -40,10 +41,18 @@ export function Home() {
 
   // Typing updates local state immediately; the URL (and so the query) follows after a pause.
   const [draft, setDraft] = useState(q);
-  useEffect(() => setDraft(q), [q]);
+  // Our own push lands in the URL a moment later; copying it back would undo whatever was typed or cleared in between.
+  const pushed = useRef<string | null>(null);
+  useEffect(() => {
+    if (q !== pushed.current) setDraft(q);
+    pushed.current = null;
+  }, [q]);
   useEffect(() => {
     if (draft === q) return;
-    const t = setTimeout(() => update({ q: draft }), 300);
+    const t = setTimeout(() => {
+      pushed.current = draft;
+      update({ q: draft });
+    }, 300);
     return () => clearTimeout(t);
   });
 
@@ -106,12 +115,12 @@ export function Home() {
       </section>
 
       <section aria-label="Filters" className="flex flex-col gap-4">
-        <div className="-mx-4 overflow-x-auto px-4">
+        <div className="-mx-4 overflow-x-auto px-4 max-sm:[&_[role=tab]]:min-h-10">
           <Tabs
             variant="underline"
             value={category}
             onValueChange={(v) => update({ category: v })}
-            tabs={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] ?? c }))]}
+            tabs={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_INFO[c].plural }))]}
           />
         </div>
         <div className="flex flex-wrap items-end gap-3">
@@ -121,7 +130,7 @@ export function Home() {
           <div className="w-[calc(50%-0.375rem)] sm:w-44">
             <Input label="To" type="date" value={to} min={from || undefined} onChange={(e) => update({ to: e.target.value })} />
           </div>
-          <div className="w-48">
+          <div className="w-[calc(50%-0.375rem)] sm:w-48">
             <Select
               label="Price"
               value={price}
@@ -129,7 +138,7 @@ export function Home() {
               items={Object.fromEntries(Object.entries(PRICE_BANDS).map(([k, b]) => [k, b.label]))}
             />
           </div>
-          <div className="w-48">
+          <div className="w-[calc(50%-0.375rem)] sm:w-48">
             <Select
               label="Sort by"
               value={sort}
@@ -220,7 +229,7 @@ function CityShortcuts() {
     <nav aria-label="Popular cities" className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-kumo-subtle">Popular cities</span>
       {cities.map((c) => (
-        <Link key={c.slug} to={cityPath(c.slug)} className="rounded-full px-3 py-1 ring ring-kumo-hairline hover:ring-kumo-line">
+        <Link key={c.slug} to={cityPath(c.slug)} className="rounded-full px-3 py-2 ring ring-kumo-hairline hover:ring-kumo-line sm:py-1">
           {c.name}
         </Link>
       ))}

@@ -36,7 +36,7 @@ describe("Home discovery", () => {
     await userEvent.keyboard("{Escape}");
     expect(box.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
-    expect((box as HTMLInputElement).value).toBe("");
+    await waitFor(() => expect((box as HTMLInputElement).value).toBe(""));
   });
 
   it("offers the busiest cities as links under the search, and none when there are no cities", async () => {

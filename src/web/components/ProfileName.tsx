@@ -24,7 +24,7 @@ export function ProfileNameForm({ initial, label, onSaved }: { initial: string; 
   });
   return (
     <form onSubmit={handleSubmit(({ name }) => save.mutate(name))} className="flex items-start gap-2" noValidate>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [&_input]:w-full">
         <Input
           aria-label={label}
           autoComplete="name"

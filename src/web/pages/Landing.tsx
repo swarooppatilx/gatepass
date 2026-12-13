@@ -16,7 +16,7 @@ function Breadcrumbs({ items }: { items: Crumb[] }) {
           <li key={item.name} className="flex items-center gap-2">
             {i > 0 && <span aria-hidden>/</span>}
             {item.to ? (
-              <Link to={item.to} className="underline-offset-2 hover:underline">
+              <Link to={item.to} className="inline-block py-1 underline-offset-2 hover:underline">
                 {item.name}
               </Link>
             ) : (

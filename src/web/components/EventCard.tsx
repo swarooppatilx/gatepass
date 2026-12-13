@@ -14,7 +14,8 @@ export function AvailabilityBadge({ event }: { event: EventDto }) {
 }
 
 /** Image first, then date, title, place and price in a quiet column: the artwork carries the card, not a frame around it. */
-export function EventCard({ event }: { event: EventDto }) {
+/** Titles are h2 under a page heading; pass "h3" when the card sits inside a section that has its own h2. */
+export function EventCard({ event, heading: Heading = "h2" }: { event: EventDto; heading?: "h2" | "h3" }) {
   return (
     <Link to={eventPath(event)} className="group flex flex-col gap-3 rounded-xl focus-visible:outline-2">
       <div className="aspect-[16/10] overflow-hidden rounded-xl ring-1 ring-kumo-hairline">
@@ -30,7 +31,7 @@ export function EventCard({ event }: { event: EventDto }) {
             </>
           )}
         </p>
-        <h3 className="m-0 line-clamp-2 text-lg font-semibold leading-snug text-balance group-hover:underline">{event.name}</h3>
+        <Heading className="m-0 line-clamp-2 text-lg font-semibold leading-snug text-balance group-hover:underline">{event.name}</Heading>
         <p className="m-0 flex items-center gap-1 text-sm text-kumo-subtle">
           <MapPinIcon className="size-4 shrink-0" aria-hidden />
           <span className="truncate">{event.venue}</span>

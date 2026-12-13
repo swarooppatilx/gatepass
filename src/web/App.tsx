@@ -6,7 +6,10 @@ import type { Role } from "../shared/types";
 import { Layout } from "./components/Layout";
 import { SESSION_EXPIRED } from "./lib/api";
 import { useMe } from "./lib/queries";
-import { Account } from "./pages/Account";
+import { AccountLayout } from "./pages/account/AccountLayout";
+import { DevicesPage } from "./pages/account/DevicesPage";
+import { ProfilePage } from "./pages/account/ProfilePage";
+import { SecurityPage } from "./pages/account/SecurityPage";
 import { Login, Register } from "./pages/AuthPages";
 import { BookingDetail } from "./pages/BookingDetail";
 import { Bookings } from "./pages/Bookings";
@@ -84,10 +87,14 @@ export function App() {
             path="account"
             element={
               <Guard>
-                <Account />
+                <AccountLayout />
               </Guard>
             }
-          />
+          >
+            <Route index element={<ProfilePage />} />
+            <Route path="password" element={<SecurityPage />} />
+            <Route path="devices" element={<DevicesPage />} />
+          </Route>
           <Route
             path="bookings"
             element={

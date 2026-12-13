@@ -19,6 +19,7 @@ Editorial and event-first, in the spirit of Luma for event pages and District fo
 - Search (`components/SearchBox.tsx`) is an ARIA combobox: debounced, keyboard-navigable, shows only suggestions that match the current text, and never invents entries. Filters live in the URL (`Home.tsx`) and appear as removable chips.
 - Avatars are DiceBear Sprouts rendered in the browser (`lib/avatar.ts`) from a random per-account `avatar_seed`. The seed is set server-side, only the owner can change it (`PUT /api/me/avatar`), and it must never be derived from an id or email.
 - Sign-up asks for an email and a password only. The account's name starts as a placeholder derived from the address (`shared/displayName.ts`); `NamePrompt` asks once after sign-in, "Not now" hides it for the session, and the account page can always change it (`PUT /api/me/profile`).
+- The signed-in person's links live behind the avatar menu (`AccountMenu`); Sign out is never a bare header button. Account settings are separate routes (`/account`, `/account/password`, `/account/devices`) so each concern has its own address.
 
 ## Invariants (keep covered by tests)
 - Unique event code; seats are integers ≥ 1 and never exceed availability; inventory never negative; invalid or failed requests change nothing.

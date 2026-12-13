@@ -245,7 +245,7 @@ function MoreLikeThis({ event }: { event: EventDto }) {
       </h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {others.map((e) => (
-          <EventCard key={e.id} event={e} />
+          <EventCard key={e.id} event={e} heading="h3" />
         ))}
       </div>
     </section>

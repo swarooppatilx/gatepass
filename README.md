@@ -138,8 +138,8 @@ Local run on `main`, 13 Dec 2026.
 | `test/seo.test.ts` | Slugs, canonical URLs, titles, share images, indexing rules, JSON-LD | 27 / 27 |
 | `test/discovery.test.ts` | Slug lookups, short-id uniqueness, cities, counts | 6 / 6 |
 | `test/pages.test.ts` | Server-rendered tags, redirects, 404s, crawlers, sitemap, robots, private routes | 23 / 23 |
-| **Workers runtime** | | **195 / 195** |
-| `src/web/**/*.test.tsx` | Booking states, discovery, search suggestions, filter chips, cancellation, auth and recovery forms, account, tickets, scanner | **60 / 60** |
+| **Workers runtime** | | **210 / 210** |
+| `src/web/**/*.test.tsx` | Booking states, discovery, search suggestions, filter chips, cancellation, auth and recovery forms, account pages and menu, name prompt, tickets, scanner | **71 / 71** |
 | Playwright | Register → book → ticket → check in; cancellation; role access; mobile home; SEO | **6 / 6** |
 
 Lint, format check, typecheck and the production build are clean. The Playwright run also regenerates the screenshots in `docs/screenshots/`.
