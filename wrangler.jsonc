@@ -18,9 +18,14 @@
       "migrations_dir": "migrations"
     }
   ],
-  "routes": [{ "pattern": "tickets.swarooppatil.com", "custom_domain": true }],
+  // The old hostname stays attached only so the Worker can 301 it to APP_URL.
+  "routes": [
+    { "pattern": "gatepass.swarooppatil.com", "custom_domain": true },
+    { "pattern": "tickets.swarooppatil.com", "custom_domain": true }
+  ],
   "vars": {
-    "APP_URL": "https://tickets.swarooppatil.com",
+    "APP_URL": "https://gatepass.swarooppatil.com",
+    "LEGACY_HOST": "tickets.swarooppatil.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGtVrDEqa0_ezaY3",
     // The cloud name appears in every image URL. CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are Worker secrets.
     "CLOUDINARY_CLOUD_NAME": "qal3y7tg",

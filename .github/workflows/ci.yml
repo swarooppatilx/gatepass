@@ -55,7 +55,7 @@ jobs:
       - run: npx wrangler deploy
       - name: Smoke test
         run: |
-          curl -fsS https://tickets.swarooppatil.com/api/config
-          curl -fsS "https://tickets.swarooppatil.com/api/events?limit=1" | grep -q '"events"'
-          test "$(curl -s -o /dev/null -w '%{http_code}' https://tickets.swarooppatil.com/api/admin/events)" = 401
-          curl -fsS https://tickets.swarooppatil.com/ | grep -q '<div id="root">'
+          curl -fsS https://gatepass.swarooppatil.com/api/config
+          curl -fsS "https://gatepass.swarooppatil.com/api/events?limit=1" | grep -q '"events"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://gatepass.swarooppatil.com/api/admin/events)" = 401
+          curl -fsS https://gatepass.swarooppatil.com/ | grep -q '<div id="root">'

@@ -44,7 +44,7 @@ Strict TypeScript, no `any` shortcuts, no suppressed errors, no dead code or spe
 - Red → Green → Refactor for backend logic; commit the failing test before the implementation when practical. Never claim a test passed without running it.
 - Before finishing a change: typecheck, unit/integration tests, build, and E2E for UI flows.
 - Commits: focused, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). Never rewrite history. AI-assisted commits end with two blank lines, then the real tool identity, e.g. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
-- Deploy: pushes to `main` deploy via `.github/workflows/ci.yml` after checks pass (secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`); manual: `npm run deploy` (build + `wrangler deploy`) to `tickets.swarooppatil.com`. Apply remote migrations deliberately first. Smoke-test the live site afterward.
+- Deploy: pushes to `main` deploy via `.github/workflows/ci.yml` after checks pass (secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`); manual: `npm run deploy` (build + `wrangler deploy`) to `gatepass.swarooppatil.com`. Apply remote migrations deliberately first. Smoke-test the live site afterward.
 - Keep committed docs to `README.md`, `AGENTS.md` and `prompts/`. Put scratch notes in `.git/info/exclude`d files, not here.
 
 ## Delivery obligations
