@@ -42,7 +42,21 @@ describe("My bookings", () => {
     });
     renderAt("/bookings", "/bookings", <Bookings />);
     await screen.findAllByText("Sunset Sessions");
+    // Upcoming holds b1 (cancellable) and b4 (a pass was already used, so no cancel).
     expect(screen.getAllByRole("button", { name: "Cancel booking" })).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "Upcoming (2)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Past (1)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Cancelled (1)" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("tab", { name: "Past (1)" }));
+    expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+    expect(screen.getByText("Event started")).toBeTruthy();
+  });
+
+  it("opens on the first group that has bookings when nothing is upcoming", async () => {
+    mockApi({ "GET /api/bookings/me": () => ({ json: { bookings: [booking({ status: "cancelled" })] } }) });
+    renderAt("/bookings", "/bookings", <Bookings />);
+    expect(await screen.findByText("Cancelled", { selector: "span,div" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Cancelled (1)" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("cancels only after confirmation, then reflects the result", async () => {
@@ -59,7 +73,9 @@ describe("My bookings", () => {
     expect(calls.some((c) => c.path.endsWith("/cancel"))).toBe(false);
     await userEvent.click(await screen.findByRole("button", { name: "Yes, cancel" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/bookings/b1/cancel")).toBe(true));
-    expect(await screen.findByText("Cancelled")).toBeTruthy();
+    // The booking leaves Upcoming and appears under Cancelled.
+    await userEvent.click(await screen.findByRole("tab", { name: "Cancelled (1)" }));
+    expect(await screen.findByText("Cancelled", { selector: "span,div" })).toBeTruthy();
   });
 
   it("shows an empty state when there are no bookings", async () => {

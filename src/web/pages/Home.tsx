@@ -98,6 +98,7 @@ export function Home() {
               className="w-full"
             />
           </div>
+          <CityShortcuts />
         </div>
         {nextUp && <NextUp event={nextUp} />}
       </section>
@@ -183,6 +184,23 @@ export function Home() {
 
       {!filtered && <Discovery />}
     </div>
+  );
+}
+
+/** The busiest cities as one-tap shortcuts under the search; the full list is in the discovery section below. */
+function CityShortcuts() {
+  const { data } = useDiscover();
+  const cities = data?.cities.slice(0, 5) ?? [];
+  if (cities.length === 0) return null;
+  return (
+    <nav aria-label="Popular cities" className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-kumo-subtle">Popular cities</span>
+      {cities.map((c) => (
+        <Link key={c.slug} to={cityPath(c.slug)} className="rounded-full px-3 py-1 ring ring-kumo-hairline hover:ring-kumo-line">
+          {c.name}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

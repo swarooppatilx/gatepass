@@ -31,7 +31,7 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 - Secrets: `.dev.vars` locally (ignored), Worker secrets in production (`BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY`). Never commit them.
 
 ## Code conventions
-Strict TypeScript, no `any` shortcuts, no suppressed errors, no dead code or speculative abstractions, no unrelated refactors. Comments explain non-obvious reasons only. Do not delete or weaken tests to get green.
+Frontend imports use the `@/` alias (= `src/web`) and `@shared/` (= `src/shared`), declared in `tsconfig.web.json` and `vite.config.ts`; prefer them over `../../` chains in code you touch, and leave nearby relative imports alone. Strict TypeScript, no `any` shortcuts, no suppressed errors, no dead code or speculative abstractions, no unrelated refactors. Comments explain non-obvious reasons only. Do not delete or weaken tests to get green.
 
 ## Commands
 - `npm run dev` · `npm run build` · `npm run typecheck` · `npm run lint` · `npm run format` (Biome) · `npm test` (Workers-runtime tests, then jsdom component tests) · `npm run test:e2e` (builds, serves on :5173)

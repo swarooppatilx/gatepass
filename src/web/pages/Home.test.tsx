@@ -9,6 +9,40 @@ afterEach(() => vi.unstubAllGlobals());
 const page = (events: unknown[] = [sampleEvent()]) => ({ json: { events, total: events.length, page: 1, limit: 9 } });
 
 describe("Home discovery", () => {
+  it("offers the busiest cities as links under the search, and none when there are no cities", async () => {
+    const cities = ["Bengaluru", "Mumbai", "Chennai", "Delhi", "Goa", "Pune"].map((name, i) => ({
+      name,
+      slug: name.toLowerCase(),
+      count: 6 - i,
+    }));
+    mockApi({
+      "GET /api/me": () => ({ json: { user: null } }),
+      "GET /api/events/search": () => page(),
+      "GET /api/discover": () => ({ json: { categories: [], cities } }),
+    });
+    renderAt("/", "/", <Home />);
+    const nav = await screen.findByRole("navigation", { name: "Popular cities" });
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Bengaluru", "/cities/bengaluru"],
+      ["Mumbai", "/cities/mumbai"],
+      ["Chennai", "/cities/chennai"],
+      ["Delhi", "/cities/delhi"],
+      ["Goa", "/cities/goa"],
+    ]);
+  });
+
+  it("shows no city shortcuts when no city has upcoming events", async () => {
+    mockApi({
+      "GET /api/me": () => ({ json: { user: null } }),
+      "GET /api/events/search": () => page(),
+      "GET /api/discover": () => ({ json: { categories: [], cities: [] } }),
+    });
+    renderAt("/", "/", <Home />);
+    await screen.findAllByText("Sunset Sessions");
+    expect(screen.queryByRole("navigation", { name: "Popular cities" })).toBeNull();
+  });
+
   it("lists events with sample labels and availability states", async () => {
     mockApi({
       "GET /api/me": () => ({ json: { user: null } }),
