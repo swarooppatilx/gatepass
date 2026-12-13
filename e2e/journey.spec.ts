@@ -25,7 +25,11 @@ test("register → discover → book → digital ticket → verify → check in"
   await signUpViaUi(user.page, "Asha Attendee", `asha-${tag}@example.com`);
   await user.page.goto("/");
   await user.page.getByLabel("Search events").fill(eventName);
-  await user.page.getByRole("link", { name: new RegExp(eventName) }).click();
+  // When this is the only event it is both the featured "Next up" link and a list card, so take the first.
+  await user.page
+    .getByRole("link", { name: new RegExp(eventName) })
+    .first()
+    .click();
   await expect(user.page.getByRole("heading", { name: eventName })).toBeVisible();
   await user.page.getByRole("button", { name: "More tickets" }).click();
   await expect(user.page.getByText("₹998")).toBeVisible();
