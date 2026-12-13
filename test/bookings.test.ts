@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { HOUR, api, createEvent, signUp } from "./helpers";
+import { api, createEvent, signUp } from "./helpers";
 
 const book = (cookie: string, eventId: string, tickets: unknown, key: string = crypto.randomUUID()) =>
   api(`/api/events/${eventId}/book`, { method: "POST", cookie, body: { tickets }, headers: { "idempotency-key": key } });
