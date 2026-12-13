@@ -75,7 +75,7 @@ describe("EventDetail booking", () => {
   it("suggests other events in the same category, never the current one", async () => {
     const calls = open(sampleEvent(), user, [sampleEvent(), sampleEvent({ id: "e2", name: "Blue Note Jazz Night" })]);
     expect(await screen.findByText("Blue Note Jazz Night")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "More concerts" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "More like this" })).toBeTruthy();
     expect(screen.getAllByText("Sunset Sessions")).toHaveLength(1);
     expect(calls.some((c) => c.path.includes("category=concert"))).toBe(true);
   });
@@ -83,6 +83,6 @@ describe("EventDetail booking", () => {
   it("shows no suggestions section when there is nothing else to suggest", async () => {
     open(sampleEvent(), user, [sampleEvent()]);
     await screen.findByRole("heading", { name: "Sunset Sessions" });
-    expect(screen.queryByRole("heading", { name: /More/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /More like this/ })).toBeNull();
   });
 });

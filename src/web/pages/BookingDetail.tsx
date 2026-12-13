@@ -1,6 +1,7 @@
 import { Banner, Empty, LinkButton, Loader, Text } from "@cloudflare/kumo";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { CancelBookingButton, canCancel } from "../components/CancelBooking";
+import { AddToCalendar } from "../components/AddToCalendar";
 import { Poster } from "../components/Poster";
 import { TicketPass } from "../components/TicketPass";
 import { errorMessage } from "../lib/api";
@@ -49,6 +50,11 @@ export function BookingDetail() {
           {booking.quantity} ticket{booking.quantity > 1 ? "s" : ""} · {formatPrice(booking.unitPricePaise)} each · total{" "}
           {formatPrice(booking.totalPricePaise)}
         </Text>
+        {booking.status === "confirmed" && !booking.event.started && (
+          <div className="pt-1">
+            <AddToCalendar event={booking.event} />
+          </div>
+        )}
       </div>
       <ul className="flex flex-col gap-4">
         {booking.tickets.map((t, i) => (

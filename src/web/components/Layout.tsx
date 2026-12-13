@@ -26,6 +26,12 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-lg focus:bg-kumo-base focus:px-3 focus:py-2 focus:ring focus:ring-kumo-hairline"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-20 border-b border-kumo-hairline bg-kumo-base/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
@@ -75,7 +81,7 @@ export function Layout() {
           )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
       <footer className="border-t border-kumo-hairline py-6 text-center text-sm text-kumo-subtle">

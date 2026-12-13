@@ -3,11 +3,13 @@ import { CalendarBlankIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon } 
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { MAX_TICKETS_PER_BOOKING } from "../../shared/schemas";
-import { AvailabilityBadge } from "../components/EventCard";
+import type { EventDto } from "../../shared/types";
+import { AddToCalendar } from "../components/AddToCalendar";
+import { AvailabilityBadge, EventCard } from "../components/EventCard";
 import { Poster } from "../components/Poster";
 import { ApiError, errorMessage } from "../lib/api";
 import { CATEGORY_LABEL, formatLongDate, formatPrice, formatTime } from "../lib/format";
-import { useBook, useEvent, useMe } from "../lib/queries";
+import { useBook, useEvent, useEvents, useMe } from "../lib/queries";
 
 export function EventDetail() {
   const { id = "" } = useParams();
@@ -85,8 +87,12 @@ export function EventDetail() {
             </span>
           </div>
           {event.description && <p className="max-w-prose whitespace-pre-line text-kumo-strong">{event.description}</p>}
+          <div>
+            <AddToCalendar event={event} />
+          </div>
           <span className="font-mono text-xs text-kumo-subtle">Event code {event.code}</span>
         </div>
+        <MoreLikeThis event={event} />
       </div>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
@@ -153,5 +159,24 @@ export function EventDetail() {
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Other upcoming events in the same category, from the same search API the home page uses. */
+function MoreLikeThis({ event }: { event: EventDto }) {
+  const { data } = useEvents(new URLSearchParams({ category: event.category, limit: "4" }).toString());
+  const others = data?.events.filter((e) => e.id !== event.id).slice(0, 3) ?? [];
+  if (others.length === 0) return null;
+  return (
+    <section aria-labelledby="more-like-this" className="flex flex-col gap-4 border-t border-kumo-hairline pt-6">
+      <h2 id="more-like-this" className="text-xl font-semibold">
+        More like this
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {others.map((e) => (
+          <EventCard key={e.id} event={e} />
+        ))}
+      </div>
+    </section>
   );
 }
