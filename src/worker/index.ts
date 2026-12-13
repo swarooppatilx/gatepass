@@ -3,6 +3,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { getAuth } from "./auth";
 import { AppError } from "./errors";
 import { type AppEnv, requireUser } from "./middleware";
+import { imageServe, imageUpload } from "./routes/images";
 import { admin, checkIn, tickets } from "./routes/tickets";
 import bookings from "./routes/bookings";
 import events from "./routes/events";
@@ -40,7 +41,9 @@ app.all("/api/auth/*", (c) => {
   return getAuth(c.env).handler(req);
 });
 
+app.route("/api/events", imageUpload);
 app.route("/api/events", events);
+app.route("/api/images", imageServe);
 app.route("/api/bookings", bookings);
 app.route("/api/check-in", checkIn);
 app.route("/api/tickets", tickets);
