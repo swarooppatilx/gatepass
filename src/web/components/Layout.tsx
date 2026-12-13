@@ -2,6 +2,7 @@ import { Button, LinkButton, Loader } from "@cloudflare/kumo";
 import { QrCodeIcon, SignOutIcon, TicketIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { UserAvatar } from "@/components/UserAvatar";
 import { api } from "../lib/api";
 import { useMe } from "../lib/queries";
 
@@ -66,8 +67,11 @@ export function Layout() {
           ) : user ? (
             <div className="flex items-center gap-2">
               <NavLink to="/account" className={navClass}>
-                <span className="hidden sm:inline">{user.name}</span>
-                <span className="sm:hidden">Account</span>
+                <span className="inline-flex items-center gap-2">
+                  <UserAvatar seed={user.avatarSeed} name={user.name} size={24} />
+                  <span className="hidden sm:inline">{user.name}</span>
+                  <span className="sr-only sm:hidden">Account</span>
+                </span>
               </NavLink>
               <Button variant="ghost" size="sm" icon={SignOutIcon} onClick={signOut}>
                 Sign out

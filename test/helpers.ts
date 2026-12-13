@@ -4,13 +4,13 @@ import type { EventDto } from "../src/shared/types";
 
 export const ORIGIN = env.APP_URL;
 
-type Init = { method?: string; body?: unknown; cookie?: string; headers?: Record<string, string> };
+type Init = { method?: string; body?: unknown; cookie?: string; headers?: Record<string, string>; base?: string };
 
 /** Calls the real Worker (routing, middleware, Better Auth) exactly as a browser would. */
 let ipCounter = 0;
-export async function api(path: string, { method = "GET", body, cookie, headers = {} }: Init = {}) {
+export async function api(path: string, { method = "GET", body, cookie, headers = {}, base = ORIGIN }: Init = {}) {
   const res = await exports.default.fetch(
-    new Request(new URL(path, ORIGIN), {
+    new Request(new URL(path, base), {
       method,
       redirect: "manual", // tests assert on the redirect itself, e.g. where a verification link sends the browser
       headers: {

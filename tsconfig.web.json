@@ -13,7 +13,7 @@
     "noEmit": true,
     "composite": false,
     "types": ["vite/client"],
-    "paths": { "@shared/*": ["./src/shared/*"] }
+    "paths": { "@/*": ["./src/web/*"], "@shared/*": ["./src/shared/*"] }
   },
   "include": ["src/web", "src/shared"]
 }

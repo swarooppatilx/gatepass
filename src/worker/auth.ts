@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { waitUntil } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { newAvatarSeed } from "../shared/avatar";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../shared/schemas";
 import * as schema from "./db/schema";
 import { existingAccountMail, passwordChangedMail, passwordResetMail, sendEmail, verificationMail } from "./services/email";
@@ -49,7 +50,13 @@ function build(env: Env) {
     },
     user: {
       // input:false → a client can never choose its own role at sign-up.
-      additionalFields: { role: { type: "string", defaultValue: "user", input: false } },
+      additionalFields: {
+        role: { type: "string", defaultValue: "user", input: false },
+        avatarSeed: { type: "string", required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      user: { create: { before: async (u) => ({ data: { ...u, avatarSeed: newAvatarSeed() } }) } },
     },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     rateLimit: {

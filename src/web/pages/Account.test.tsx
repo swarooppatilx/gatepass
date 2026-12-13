@@ -8,7 +8,15 @@ import { Account } from "./Account";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const user = (over = {}) => ({ id: "u1", name: "Asha Rao", email: "asha@example.com", role: "user", emailVerified: true, ...over });
+const user = (over = {}) => ({
+  id: "u1",
+  name: "Asha Rao",
+  email: "asha@example.com",
+  role: "user",
+  emailVerified: true,
+  avatarSeed: "currentseed01",
+  ...over,
+});
 const sessions = [
   {
     token: "tok-here",
@@ -92,5 +100,33 @@ describe("account security", () => {
       newPassword: "a-brand-new-password",
       revokeOtherSessions: true,
     });
+  });
+
+  it("saves a newly chosen picture as its seed, only when it differs from the current one", async () => {
+    const calls = mockApi({ ...base(), "PUT /api/me/avatar": ({ body }) => ({ json: { avatarSeed: (body as { seed: string }).seed } }) });
+    show();
+    const save = (await screen.findByRole("button", { name: "Save picture" })) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    // Picture 1 is the current one; picking another enables saving.
+    expect(screen.getByRole("button", { name: "Picture 1" }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Picture 2" }));
+    expect(save.disabled).toBe(false);
+    await userEvent.click(save);
+    await waitFor(() => expect(calls.find((c) => c.path === "/api/me/avatar")?.method).toBe("PUT"));
+    const put = calls.find((c) => c.path === "/api/me/avatar");
+    const sent = (put?.body as { seed?: string } | undefined)?.seed ?? "";
+    expect(sent).toMatch(/^[a-z0-9]{8,24}$/);
+    expect(sent).not.toBe("currentseed01");
+  });
+
+  it("offers new candidates on shuffle while keeping the current picture first", async () => {
+    mockApi(base());
+    show();
+    const labelOf = () => screen.getAllByRole("button", { name: /^Picture \d$/ }).length;
+    await screen.findByRole("button", { name: "Save picture" });
+    expect(labelOf()).toBe(8);
+    await userEvent.click(screen.getByRole("button", { name: "Shuffle" }));
+    expect(labelOf()).toBe(8);
+    expect(screen.getByRole("button", { name: "Picture 1" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

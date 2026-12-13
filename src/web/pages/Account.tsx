@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { z } from "zod";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../shared/schemas";
+import { AvatarPicker } from "@/components/AvatarPicker";
 import { ResendVerification } from "../components/ResendVerification";
 import { ApiError, api } from "../lib/api";
 import { formatDateTime } from "../lib/format";
@@ -240,6 +241,7 @@ export function Account() {
         </dl>
         {!verified && <ResendVerification email={user.email} />}
       </header>
+      <AvatarPicker key={user.avatarSeed} name={user.name} current={user.avatarSeed} />
       <Sessions currentToken={current.data?.session.token} />
       <ChangePassword />
     </div>

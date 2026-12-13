@@ -293,3 +293,11 @@ describe("security logging", () => {
     expect(all).not.toContain(u.email);
   });
 });
+
+describe("hostname move", () => {
+  it("redirects the old hostname to the new one, keeping path and query", async () => {
+    const res = await api("/events/some-event-12345678?utm=1", { base: `https://${env.LEGACY_HOST}` });
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe(`${env.APP_URL}/events/some-event-12345678?utm=1`);
+  });
+});

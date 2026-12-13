@@ -7,6 +7,7 @@ import { EventForm, type EventPayload } from "../components/EventForm";
 import { Poster } from "../components/Poster";
 import { ApiError, api, errorMessage } from "../lib/api";
 import { formatDateTime, formatPrice } from "../lib/format";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useAttendees, useOverview } from "../lib/queries";
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
@@ -208,7 +209,7 @@ function BookingsTable({
 }: {
   rows: {
     id: string;
-    user: { name: string; email: string };
+    user: { name: string; email: string; avatarSeed: string | null };
     quantity: number;
     totalPricePaise: number;
     status: "confirmed" | "cancelled";
@@ -222,8 +223,7 @@ function BookingsTable({
         {rows.map((b) => (
           <Table.Row key={b.id}>
             <Table.Cell>
-              <div className="font-medium">{b.user.name}</div>
-              <div className="text-xs text-kumo-subtle">{b.user.email}</div>
+              <Person person={b.user} />
             </Table.Cell>
             <Table.Cell>{b.quantity}</Table.Cell>
             <Table.Cell>{formatPrice(b.totalPricePaise)}</Table.Cell>
@@ -249,8 +249,7 @@ function Attendees({ id }: { id: string }) {
         {data.map((t) => (
           <Table.Row key={t.id}>
             <Table.Cell>
-              <div className="font-medium">{t.holder.name}</div>
-              <div className="text-xs text-kumo-subtle">{t.holder.email}</div>
+              <Person person={t.holder} />
             </Table.Cell>
             <Table.Cell>
               <span className="font-mono text-xs">{t.shortCode}</span>
@@ -264,6 +263,18 @@ function Attendees({ id }: { id: string }) {
           </Table.Row>
         ))}
       </DataTable>
+    </div>
+  );
+}
+
+function Person({ person }: { person: { name: string; email: string; avatarSeed: string | null } }) {
+  return (
+    <div className="flex items-center gap-3">
+      <UserAvatar seed={person.avatarSeed} name={person.name} size={32} />
+      <div>
+        <div className="font-medium">{person.name}</div>
+        <div className="text-xs text-kumo-subtle">{person.email}</div>
+      </div>
     </div>
   );
 }

@@ -11,6 +11,8 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
+  // Random seed for the generated profile picture; deliberately unrelated to the id or email so it can be shown to others.
+  avatarSeed: text("avatar_seed"),
   role: text("role", { enum: ["user", "staff", "admin"] })
     .notNull()
     .default("user"),

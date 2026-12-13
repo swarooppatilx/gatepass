@@ -12,6 +12,7 @@ import bookings from "./routes/bookings";
 import events from "./routes/events";
 import { createPagesApp } from "./routes/pages";
 import { discover } from "./services/events";
+import { avatar } from "./routes/avatar";
 import { hit, peek } from "./rate-limit";
 import { securityLog, tag } from "./security-log";
 import { passwordChangedMail, sendEmail } from "./services/email";
@@ -40,6 +41,14 @@ app.onError((err, c) => {
 app.notFound((c) =>
   c.req.path.startsWith("/api/") ? c.json({ error: { code: "NOT_FOUND", message: "Not found" } }, 404) : c.env.ASSETS.fetch(c.req.raw),
 );
+
+// The service moved hostnames; the old one only exists to send people (and crawlers) to the new address.
+app.use("*", async (c, next) => {
+  const url = new URL(c.req.url);
+  if (c.env.LEGACY_HOST && url.hostname === c.env.LEGACY_HOST)
+    return c.redirect(new URL(url.pathname + url.search, c.env.APP_URL).toString(), 301);
+  await next();
+});
 
 // Request bodies are small by design; refusing the rest early keeps abusive payloads cheap.
 const tooLarge = (c: Context) => c.json({ error: { code: "PAYLOAD_TOO_LARGE", message: "Request is too large" } }, 413);
@@ -130,6 +139,7 @@ app.all("/api/auth/*", async (c) => {
 app.get("/api/discover", async (c) => c.json(await discover(c.env)));
 app.route("/api/events", imageUpload);
 app.route("/api/events", events);
+app.route("/api/me/avatar", avatar);
 app.route("/api/bookings", bookings);
 app.route("/api/check-in", checkIn);
 app.route("/api/tickets", tickets);
@@ -141,7 +151,8 @@ app.get("/api/me", async (c) => {
   const session = await getAuth(c.env).api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ user: null });
   const { id, name, email, emailVerified } = session.user;
-  return c.json({ user: { id, name, email, emailVerified, role: (session.user as { role?: Role }).role ?? "user" } });
+  const { role = "user", avatarSeed = null } = session.user as { role?: Role; avatarSeed?: string | null };
+  return c.json({ user: { id, name, email, emailVerified, role, avatarSeed } });
 });
 
 // The built SPA shell, which the pages app fills with per-page tags and content.

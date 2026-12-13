@@ -1,7 +1,7 @@
 import type { Category } from "./schemas";
 
 export type Role = "user" | "staff" | "admin";
-export type SessionUser = { id: string; name: string; email: string; role: Role; emailVerified: boolean };
+export type SessionUser = { id: string; name: string; email: string; role: Role; emailVerified: boolean; avatarSeed: string | null };
 
 export type EventDto = {
   id: string;
@@ -59,7 +59,7 @@ export type EventOverview = {
   stats: { bookings: number; ticketsSold: number; checkedIn: number; revenuePaise: number; totalSeats: number; availableSeats: number };
   bookings: {
     id: string;
-    user: { name: string; email: string };
+    user: { name: string; email: string; avatarSeed: string | null };
     quantity: number;
     totalPricePaise: number;
     status: "confirmed" | "cancelled";
@@ -70,7 +70,7 @@ export type EventOverview = {
 export type AttendeeTicket = {
   id: string;
   shortCode: string;
-  holder: { name: string; email: string };
+  holder: { name: string; email: string; avatarSeed: string | null };
   bookingId: string;
   status: TicketStatus;
   checkedInAt: string | null;

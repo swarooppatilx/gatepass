@@ -20,7 +20,7 @@ export async function eventOverview(env: Env, eventId: string) {
       .from(tickets)
       .where(and(eq(tickets.eventId, eventId), eq(tickets.status, "checked_in"))),
     db
-      .select({ booking: bookings, name: user.name, email: user.email })
+      .select({ booking: bookings, name: user.name, email: user.email, avatarSeed: user.avatarSeed })
       .from(bookings)
       .innerJoin(user, eq(user.id, bookings.userId))
       .where(eq(bookings.eventId, eventId))
@@ -37,9 +37,9 @@ export async function eventOverview(env: Env, eventId: string) {
       totalSeats: event.totalSeats,
       availableSeats: event.availableSeats,
     },
-    bookings: rows.map(({ booking: b, name, email }) => ({
+    bookings: rows.map(({ booking: b, name, email, avatarSeed }) => ({
       id: b.id,
-      user: { name, email },
+      user: { name, email, avatarSeed },
       quantity: b.quantity,
       totalPricePaise: b.totalPricePaise,
       status: b.status,
@@ -52,17 +52,17 @@ export async function eventOverview(env: Env, eventId: string) {
 export async function eventTickets(env: Env, eventId: string) {
   await getEvent(env, eventId);
   const rows = await drizzle(env.DB)
-    .select({ ticket: tickets, name: user.name, email: user.email })
+    .select({ ticket: tickets, name: user.name, email: user.email, avatarSeed: user.avatarSeed })
     .from(tickets)
     .innerJoin(bookings, eq(bookings.id, tickets.bookingId))
     .innerJoin(user, eq(user.id, bookings.userId))
     .where(eq(tickets.eventId, eventId))
     .orderBy(asc(user.name), asc(tickets.id))
     .limit(1000);
-  return rows.map(({ ticket: t, name, email }) => ({
+  return rows.map(({ ticket: t, name, email, avatarSeed }) => ({
     id: t.id,
     shortCode: t.id.slice(0, 8).toUpperCase(),
-    holder: { name, email },
+    holder: { name, email, avatarSeed },
     bookingId: t.bookingId,
     status: t.status,
     checkedInAt: t.checkedInAt ? new Date(t.checkedInAt).toISOString() : null,
