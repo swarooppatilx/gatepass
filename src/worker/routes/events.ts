@@ -1,6 +1,8 @@
 import { type Context, Hono } from "hono";
-import { addSeatsSchema, createEventSchema, searchSchema, updateEventSchema } from "../../shared/schemas";
+import { addSeatsSchema, bookSchema, createEventSchema, searchSchema, updateEventSchema } from "../../shared/schemas";
+import { AppError } from "../errors";
 import { type AppEnv, requireRole, requireUser } from "../middleware";
+import { bookTickets, getOwnBooking } from "../services/bookings";
 import { addSeats, createEvent, deleteEvent, getEvent, searchEvents, toEventDto, updateEvent } from "../services/events";
 import { jsonBody, parse } from "../validate";
 
@@ -31,6 +33,14 @@ events.delete("/:id", ...adminOnly, async (c) => {
 events.post("/:id/add-seats", ...adminOnly, async (c) => {
   const { seats } = parse(addSeatsSchema, await jsonBody(c.req.raw));
   return c.json({ event: toEventDto(await addSeats(c.env, c.req.param("id"), seats)) });
+});
+
+events.post("/:id/book", requireUser, async (c) => {
+  const key = c.req.header("idempotency-key");
+  if (!key || key.length > 128) throw new AppError(400, "IDEMPOTENCY_KEY_REQUIRED", "An Idempotency-Key header (max 128 chars) is required");
+  const { tickets } = parse(bookSchema, await jsonBody(c.req.raw));
+  const { bookingId, created } = await bookTickets(c.env, { userId: c.var.user.id, eventId: c.req.param("id"), quantity: tickets, idempotencyKey: key });
+  return c.json({ booking: await getOwnBooking(c.env, c.var.user.id, bookingId) }, created ? 201 : 200);
 });
 
 export default events;

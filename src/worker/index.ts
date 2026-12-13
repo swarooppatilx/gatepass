@@ -3,6 +3,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { getAuth } from "./auth";
 import { AppError } from "./errors";
 import { type AppEnv, requireUser } from "./middleware";
+import bookings from "./routes/bookings";
 import events from "./routes/events";
 import { turnstileGuard } from "./turnstile";
 
@@ -39,6 +40,7 @@ app.all("/api/auth/*", (c) => {
 });
 
 app.route("/api/events", events);
+app.route("/api/bookings", bookings);
 app.get("/api/me", requireUser, (c) => c.json({ user: c.var.user }));
 
 export default app;
