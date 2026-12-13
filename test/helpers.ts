@@ -1,4 +1,5 @@
 import { env, exports } from "cloudflare:workers";
+import type { EventDto } from "../src/shared/types";
 
 export const ORIGIN = env.APP_URL;
 
@@ -61,5 +62,5 @@ export function eventBody(overrides: Record<string, unknown> = {}) {
 export async function createEvent(adminCookie: string, overrides: Record<string, unknown> = {}) {
   const res = await api("/api/events", { method: "POST", cookie: adminCookie, body: eventBody(overrides) });
   if (res.status !== 201) throw new Error(`createEvent failed: ${res.status} ${JSON.stringify(res.json)}`);
-  return res.json.event as { id: string; code: string; availableSeats: number };
+  return res.json.event as EventDto;
 }

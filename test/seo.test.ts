@@ -113,7 +113,9 @@ describe("indexing rules", () => {
     expect(indexableEvent(event(), NOW)).toBe(true);
     expect(indexableEvent(event({ startsAt: new Date(NOW - 30 * DAY).toISOString(), started: true }), NOW)).toBe(true);
     expect(indexableEvent(event({ startsAt: new Date(NOW - 200 * DAY).toISOString(), started: true }), NOW)).toBe(false);
-    expect(eventMeta(event({ startsAt: new Date(NOW - 200 * DAY).toISOString(), started: true }), ORIGIN, NOW).robots).toBe("noindex,follow");
+    expect(eventMeta(event({ startsAt: new Date(NOW - 200 * DAY).toISOString(), started: true }), ORIGIN, NOW).robots).toBe(
+      "noindex,follow",
+    );
   });
 });
 
@@ -143,10 +145,16 @@ describe("event JSON-LD", () => {
     expect(ld["@type"]).toBe("Event");
     expect(ld.name).toBe("Pune Tech Summit 2027");
     expect(ld.url).toBe(`${ORIGIN}/events/pune-tech-summit-2027-a82f31c0`);
-    expect(ld.startDate).toBe("2027-01-09T05:30:00+05:30".replace("05:30:00+05:30", ld.startDate.slice(11)));
+    expect(ld.startDate).toBe("2027-01-09T05:30:00+05:30");
     expect(ld.eventStatus).toBe("https://schema.org/EventScheduled");
     expect(ld.eventAttendanceMode).toBe("https://schema.org/OfflineEventAttendanceMode");
-    expect(ld.offers).toMatchObject({ "@type": "Offer", price: "1499", priceCurrency: "INR", availability: "https://schema.org/InStock", url: ld.url });
+    expect(ld.offers).toMatchObject({
+      "@type": "Offer",
+      price: "1499",
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: ld.url,
+    });
   });
 
   it("uses a postal address when the city is known and plain text otherwise", () => {
@@ -165,7 +173,9 @@ describe("event JSON-LD", () => {
   });
 
   it("reflects sold-out stock, and drops offers once the event has started", () => {
-    expect((eventJsonLd(event({ soldOut: true, availableSeats: 0 }), ORIGIN, NOW) as Record<string, any>).offers.availability).toBe("https://schema.org/SoldOut");
+    expect((eventJsonLd(event({ soldOut: true, availableSeats: 0 }), ORIGIN, NOW) as Record<string, any>).offers.availability).toBe(
+      "https://schema.org/SoldOut",
+    );
     expect(eventJsonLd(event({ started: true }), ORIGIN, NOW)).not.toHaveProperty("offers");
   });
 
@@ -176,7 +186,9 @@ describe("event JSON-LD", () => {
 
 describe("site and listing metadata", () => {
   it("emits Organization and WebSite (with a real search action) for the home page", () => {
-    const [org, site] = homeJsonLd(ORIGIN) as Record<string, any>[];
+    const ld = homeJsonLd(ORIGIN) as Record<string, any>[];
+    const org = ld[0]!;
+    const site = ld[1]!;
     expect(org).toMatchObject({ "@type": "Organization", url: ORIGIN });
     expect(site["@type"]).toBe("WebSite");
     expect(site.potentialAction.target.urlTemplate).toBe(`${ORIGIN}/?q={search_term_string}`);
@@ -186,14 +198,22 @@ describe("site and listing metadata", () => {
   });
 
   it("builds ordered breadcrumbs", () => {
-    const ld = breadcrumbJsonLd([{ name: "Home", url: `${ORIGIN}/` }, { name: "Concerts", url: `${ORIGIN}/categories/concerts` }]) as Record<string, any>;
-    expect(ld.itemListElement.map((i: any) => [i.position, i.name])).toEqual([[1, "Home"], [2, "Concerts"]]);
+    const ld = breadcrumbJsonLd([
+      { name: "Home", url: `${ORIGIN}/` },
+      { name: "Concerts", url: `${ORIGIN}/categories/concerts` },
+    ]) as Record<string, any>;
+    expect(ld.itemListElement.map((i: any) => [i.position, i.name])).toEqual([
+      [1, "Home"],
+      [2, "Concerts"],
+    ]);
   });
 
   it("gives each category its own slug, title and copy", () => {
     expect(categoryFromSlug("concerts")).toBe("concert");
     expect(categoryFromSlug("nope")).toBeNull();
-    const titles = new Set(Object.values(CATEGORY_INFO).map((c) => categoryMeta(c.slug === "concerts" ? "concert" : "sports", ORIGIN, 3).title));
+    const titles = new Set(
+      Object.values(CATEGORY_INFO).map((c) => categoryMeta(c.slug === "concerts" ? "concert" : "sports", ORIGIN, 3).title),
+    );
     expect(titles.size).toBe(2);
     expect(categoryMeta("concert", ORIGIN, 3).canonical).toBe(`${ORIGIN}/categories/concerts`);
   });

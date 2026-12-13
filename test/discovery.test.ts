@@ -46,7 +46,7 @@ describe("cities and discovery", () => {
   it("keeps the city when an edit does not mention it", async () => {
     const admin = await signUp("admin");
     const ev = await createEvent(admin.cookie, { code: "CITY-3", city: "Mumbai" });
-    const { city: _omit, ...rest } = eventBody({ code: "CITY-3", name: "Renamed show" });
+    const rest = eventBody({ code: "CITY-3", name: "Renamed show" });
     const res = await api(`/api/events/${ev.id}`, { method: "PUT", cookie: admin.cookie, body: rest });
     expect(res.json.event.city).toBe("Mumbai");
     expect(res.json.event.name).toBe("Renamed show");
@@ -65,7 +65,9 @@ describe("cities and discovery", () => {
     await createEvent(admin.cookie, { code: "D-1", city: "Pune", category: "concert", startsAt: soon(24) });
     await createEvent(admin.cookie, { code: "D-2", city: "pune", category: "concert", startsAt: soon(48) });
     await createEvent(admin.cookie, { code: "D-3", city: "Mumbai", category: "sports", startsAt: soon(72) });
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE code = 'D-3'").bind(Date.now() - HOUR).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE code = 'D-3'")
+      .bind(Date.now() - HOUR)
+      .run();
     const { json } = await api("/api/discover");
     expect(json.categories).toEqual([expect.objectContaining({ slug: "concerts", count: 2 })]);
     expect(json.cities).toEqual([{ name: "Pune", slug: "pune", count: 2 }]);

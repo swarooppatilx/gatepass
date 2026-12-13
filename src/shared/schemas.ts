@@ -14,6 +14,7 @@ const eventFields = {
   name: z.string().trim().min(3).max(120),
   description: z.string().trim().max(4000).default(""),
   venue: z.string().trim().min(2).max(160),
+  city: z.string().trim().max(80).optional(),
   category: z.enum(CATEGORIES),
   startsAt: z.iso.datetime({ offset: true }).transform((s) => Date.parse(s)),
   pricePaise: z.number().int().min(0).max(100_000_000),
@@ -35,6 +36,7 @@ const optionalInt = z.coerce.number().int().min(0);
 export const searchSchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.enum(CATEGORIES).optional(),
+  city: z.string().trim().max(80).optional(),
   from: z.iso
     .datetime({ offset: true })
     .transform((s) => Date.parse(s))

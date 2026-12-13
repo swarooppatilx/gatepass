@@ -9,6 +9,8 @@ export type EventDto = {
   name: string;
   description: string;
   venue: string;
+  /** Optional: powers city pages and structured-data addresses. */
+  city: string | null;
   category: Category;
   startsAt: string;
   pricePaise: number;

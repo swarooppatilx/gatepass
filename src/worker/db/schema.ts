@@ -87,6 +87,7 @@ export const events = sqliteTable(
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
     venue: text("venue").notNull(),
+    city: text("city"),
     category: text("category").notNull(),
     startsAt: integer("starts_at").notNull(),
     pricePaise: integer("price_paise").notNull(),
@@ -104,6 +105,7 @@ export const events = sqliteTable(
     check("events_seats_valid", sql`${t.availableSeats} >= 0 AND ${t.availableSeats} <= ${t.totalSeats}`),
     index("events_starts_at_idx").on(t.startsAt),
     index("events_category_starts_idx").on(t.category, t.startsAt),
+    index("events_city_starts_idx").on(t.city, t.startsAt),
   ],
 );
 

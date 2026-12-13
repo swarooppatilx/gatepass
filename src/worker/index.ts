@@ -8,6 +8,7 @@ import { imageUpload } from "./routes/images";
 import { admin, checkIn, tickets } from "./routes/tickets";
 import bookings from "./routes/bookings";
 import events from "./routes/events";
+import { discover } from "./services/events";
 import { turnstileGuard } from "./turnstile";
 
 const app = new Hono<AppEnv>();
@@ -42,6 +43,8 @@ app.all("/api/auth/*", (c) => {
   return getAuth(c.env).handler(req);
 });
 
+// Public counts behind category and city discovery.
+app.get("/api/discover", async (c) => c.json(await discover(c.env)));
 app.route("/api/events", imageUpload);
 app.route("/api/events", events);
 app.route("/api/bookings", bookings);
