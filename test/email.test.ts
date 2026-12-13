@@ -24,10 +24,15 @@ const book = (cookie: string, eventId: string, tickets: number, key: string) =>
   api(`/api/events/${eventId}/book`, { method: "POST", cookie, body: { tickets }, headers: { "idempotency-key": key } });
 const settle = () => new Promise((r) => setTimeout(r, 80));
 
-async function setup(name = "Sunset Sessions") {
+async function setup(name = "Sunset Sessions", extra: Record<string, unknown> = {}) {
   const admin = await signUp("admin");
   const user = await signUp();
-  const event = await createEvent(admin.cookie, { name, startsAt: new Date(Date.now() + 48 * HOUR).toISOString(), pricePaise: 50_000 });
+  const event = await createEvent(admin.cookie, {
+    name,
+    startsAt: new Date(Date.now() + 48 * HOUR).toISOString(),
+    pricePaise: 50_000,
+    ...extra,
+  });
   return { user, event };
 }
 
@@ -63,8 +68,8 @@ describe("booking emails (Resend)", () => {
 
   it("sends nothing for a rejected booking", async () => {
     const sent = fakeResend();
-    const { user, event } = await setup();
-    expect((await book(user.cookie, event.id, 9999, "big")).status).toBe(409);
+    const { user, event } = await setup("Tiny Show", { totalSeats: 1 });
+    expect((await book(user.cookie, event.id, 2, "big")).status).toBe(409);
     await settle();
     expect(sent).toHaveLength(0);
   });

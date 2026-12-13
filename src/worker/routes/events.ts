@@ -3,6 +3,7 @@ import { addSeatsSchema, bookSchema, createEventSchema, searchSchema, updateEven
 import { AppError } from "../errors";
 import { type AppEnv, requireRole, requireUser } from "../middleware";
 import { bookTickets, getOwnBooking } from "../services/bookings";
+import { bookingConfirmation, sendEmail } from "../services/email";
 import { addSeats, createEvent, deleteEvent, getEvent, searchEvents, toEventDto, updateEvent } from "../services/events";
 import { jsonBody, parse } from "../validate";
 
@@ -46,7 +47,10 @@ events.post("/:id/book", requireUser, async (c) => {
     quantity: tickets,
     idempotencyKey: key,
   });
-  return c.json({ booking: await getOwnBooking(c.env, c.var.user.id, bookingId) }, created ? 201 : 200);
+  const booking = await getOwnBooking(c.env, c.var.user.id, bookingId);
+  // Only a newly created booking is announced; an idempotent retry must not send a second email.
+  if (created) c.executionCtx.waitUntil(sendEmail(c.env, bookingConfirmation(c.env, c.var.user, booking)));
+  return c.json({ booking }, created ? 201 : 200);
 });
 
 export default events;

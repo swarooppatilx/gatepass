@@ -5,8 +5,9 @@ import { mockApi, renderAt, sampleEvent } from "../test/render";
 import { EventDetail } from "./EventDetail";
 
 const user = { id: "u1", name: "Asha", email: "a@example.com", role: "user" };
-const open = (event = sampleEvent(), me: unknown = user) => {
+const open = (event = sampleEvent(), me: unknown = user, similar: unknown[] = []) => {
   const calls = mockApi({
+    "GET /api/events/search": () => ({ json: { events: similar, total: similar.length, page: 1, limit: 4 } }),
     "GET /api/me": () => ({ json: { user: me } }),
     "GET /api/events/e1": () => ({ json: { event } }),
     "POST /api/events/e1/book": ({ body }) => ({
@@ -69,5 +70,19 @@ describe("EventDetail booking", () => {
     renderAt("/events/e1", "/events/:id", <EventDetail />);
     await userEvent.click(await screen.findByRole("button", { name: "Book 1 ticket" }));
     expect(await screen.findByText(/Only 1 seat\(s\) left/)).toBeTruthy();
+  });
+
+  it("suggests other events in the same category, never the current one", async () => {
+    const calls = open(sampleEvent(), user, [sampleEvent(), sampleEvent({ id: "e2", name: "Blue Note Jazz Night" })]);
+    expect(await screen.findByText("Blue Note Jazz Night")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "More concerts" })).toBeTruthy();
+    expect(screen.getAllByText("Sunset Sessions")).toHaveLength(1);
+    expect(calls.some((c) => c.path.includes("category=concert"))).toBe(true);
+  });
+
+  it("shows no suggestions section when there is nothing else to suggest", async () => {
+    open(sampleEvent(), user, [sampleEvent()]);
+    await screen.findByRole("heading", { name: "Sunset Sessions" });
+    expect(screen.queryByRole("heading", { name: /More/ })).toBeNull();
   });
 });

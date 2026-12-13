@@ -1,6 +1,4 @@
-const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-
-export const formatPrice = (paise: number) => (paise === 0 ? "Free" : inr.format(paise / 100));
+export { formatPrice } from "../../shared/money";
 
 const dateTime = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const longDate = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });

@@ -23,7 +23,9 @@
     "APP_URL": "https://tickets.swarooppatil.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGtVrDEqa0_ezaY3",
     // The cloud name appears in every image URL. CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are Worker secrets.
-    "CLOUDINARY_CLOUD_NAME": "qal3y7tg"
+    "CLOUDINARY_CLOUD_NAME": "qal3y7tg",
+    // Sender for booking emails; its domain must be verified in Resend. RESEND_API_KEY is a Worker secret.
+    "RESEND_FROM": "Gatepass <tickets@swarooppatil.com>"
   },
   "observability": { "enabled": true }
 }

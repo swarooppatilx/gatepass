@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { type AppEnv, requireUser } from "../middleware";
 import { cancelBooking, getOwnBooking, listBookings } from "../services/bookings";
+import { bookingCancellation, sendEmail } from "../services/email";
 
 const bookings = new Hono<AppEnv>();
 bookings.use("*", requireUser);
@@ -10,7 +11,10 @@ bookings.get("/:id", async (c) => c.json({ booking: await getOwnBooking(c.env, c
 
 bookings.post("/:id/cancel", async (c) => {
   await cancelBooking(c.env, c.var.user.id, c.req.param("id"));
-  return c.json({ booking: await getOwnBooking(c.env, c.var.user.id, c.req.param("id")) });
+  const booking = await getOwnBooking(c.env, c.var.user.id, c.req.param("id"));
+  // cancelBooking rejects a repeat cancellation, so reaching here means this call did the cancelling.
+  c.executionCtx.waitUntil(sendEmail(c.env, bookingCancellation(c.env, c.var.user, booking)));
+  return c.json({ booking });
 });
 
 export default bookings;
