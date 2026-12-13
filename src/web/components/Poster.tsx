@@ -47,12 +47,15 @@ export function Poster({
   event,
   className,
   priority = false,
+  compact = false,
   sizes = "(min-width: 1024px) 33vw, 100vw",
 }: {
   event: Pick<EventDto, "name" | "category" | "startsAt" | "imageUrl">;
   className?: string;
   /** The page's main above-the-fold image: loaded eagerly and first. Everything else is lazy. */
   priority?: boolean;
+  /** Thumbnail use: artwork only, without the date badge. */
+  compact?: boolean;
   sizes?: string;
 }) {
   // The organizer's upload, else the bundled photo for the category, else the typographic poster below.
@@ -74,7 +77,7 @@ export function Poster({
           decoding="async"
           className="size-full object-cover"
         />
-        <DateChip startsAt={event.startsAt} />
+        {!compact && <DateChip startsAt={event.startsAt} />}
       </div>
     );
   }
@@ -85,10 +88,12 @@ export function Poster({
   return (
     <div aria-hidden className={cn("relative size-full overflow-hidden", theme.surface, theme.ink, className)}>
       <Icon weight="duotone" className="absolute -right-6 -bottom-8 size-44 opacity-25" />
-      <div className="absolute top-4 left-5 leading-none">
-        <div className="text-5xl font-bold tracking-tight">{day}</div>
-        <div className="mt-1 text-sm font-semibold tracking-[0.2em]">{month}</div>
-      </div>
+      {!compact && (
+        <div className="absolute top-4 left-5 leading-none">
+          <div className="text-5xl font-bold tracking-tight">{day}</div>
+          <div className="mt-1 text-sm font-semibold tracking-[0.2em]">{month}</div>
+        </div>
+      )}
     </div>
   );
 }

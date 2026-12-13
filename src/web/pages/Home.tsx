@@ -1,5 +1,5 @@
-import { Button, Empty, Input, Loader, Pagination, Select, Tabs, Text } from "@cloudflare/kumo";
-import { CalendarXIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { Button, Empty, Input, Pagination, Select, Tabs, Text } from "@cloudflare/kumo";
+import { CalendarXIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CATEGORIES } from "../../shared/schemas";
@@ -7,6 +7,8 @@ import { homeMeta } from "../../shared/seo";
 import { categoryPath, cityPath, eventPath } from "../../shared/slug";
 import type { EventDto } from "../../shared/types";
 import { EventCard } from "../components/EventCard";
+import { EventCardSkeleton } from "@/components/EventCardSkeleton";
+import { SearchBox } from "@/components/SearchBox";
 import { Poster } from "../components/Poster";
 import { CATEGORY_LABEL, formatDateTime, formatPrice } from "../lib/format";
 import { usePageMeta } from "../lib/pageMeta";
@@ -66,6 +68,13 @@ export function Home() {
   if (band.max !== undefined) params.set("maxPrice", String(band.max));
 
   const { data, isPending, isError, refetch, isPlaceholderData } = useEvents(params.toString());
+  const chips = [
+    q && { key: "q", label: `“${q}”` },
+    category !== "all" && { key: "category", label: CATEGORY_LABEL[category] ?? category },
+    price !== "any" && { key: "price", label: PRICE_BANDS[price]?.label ?? price },
+    from && { key: "from", label: `From ${from}` },
+    to && { key: "to", label: `To ${to}` },
+  ].filter((c): c is { key: string; label: string } => Boolean(c));
   const filtered = Boolean(q || sort !== "date" || category !== "all" || price !== "any" || from || to);
   usePageMeta(
     homeMeta(window.location.origin, {
@@ -89,14 +98,7 @@ export function Home() {
           <h1 className="max-w-2xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">Find your next night out.</h1>
           <Text variant="secondary">Concerts, conferences, matches and more. Book in seconds, walk in with a QR code.</Text>
           <div className="max-w-xl">
-            <Input
-              aria-label="Search events"
-              placeholder="Search by event name, venue or code"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              size="lg"
-              className="w-full"
-            />
+            <SearchBox value={draft} onChange={setDraft} />
           </div>
           <CityShortcuts />
         </div>
@@ -141,13 +143,35 @@ export function Home() {
             </Button>
           )}
         </div>
+        {chips.length > 0 && (
+          <ul aria-label="Active filters" className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {chips.map((c) => (
+              <li key={c.key}>
+                <button
+                  type="button"
+                  aria-label={`Remove filter: ${c.label}`}
+                  onClick={() => update({ [c.key]: "" })}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-full bg-kumo-tint px-3 py-1 text-sm hover:bg-kumo-recessed"
+                >
+                  {c.label}
+                  <XIcon aria-hidden className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-live="polite" className={isPlaceholderData ? "opacity-60 transition" : "transition"}>
         {isPending ? (
-          <div className="flex justify-center py-20">
-            <Loader size="lg" />
-          </div>
+          <ul aria-label="Loading events" className="m-0 grid list-none gap-x-5 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: PER_PAGE }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders, never reordered
+              <li key={i}>
+                <EventCardSkeleton />
+              </li>
+            ))}
+          </ul>
         ) : isError ? (
           <Empty
             icon={<CalendarXIcon size={40} />}
@@ -164,7 +188,7 @@ export function Home() {
           />
         ) : (
           <>
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="m-0 grid list-none gap-x-5 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {data.events.map((e) => (
                 <li key={e.id} className="flex">
                   <div className="flex w-full flex-col">

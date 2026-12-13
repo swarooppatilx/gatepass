@@ -9,6 +9,36 @@ afterEach(() => vi.unstubAllGlobals());
 const page = (events: unknown[] = [sampleEvent()]) => ({ json: { events, total: events.length, page: 1, limit: 9 } });
 
 describe("Home discovery", () => {
+  it("shows active filters as removable chips that update the URL-backed results", async () => {
+    mockApi({
+      "GET /api/me": () => ({ json: { user: null } }),
+      "GET /api/events/search": () => page(),
+    });
+    renderAt("/?category=concert&price=free", "/", <Home />);
+    const chips = await screen.findByRole("list", { name: "Active filters" });
+    expect(chips.textContent).toContain("Free");
+    await userEvent.click(screen.getByRole("button", { name: "Remove filter: Free" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove filter: Free" })).toBeNull());
+    expect(screen.getByRole("button", { name: /Remove filter: Concert/ })).toBeTruthy();
+  });
+
+  it("suggests matching events while typing, supports the keyboard, and clears in one action", async () => {
+    mockApi({
+      "GET /api/me": () => ({ json: { user: null } }),
+      "GET /api/events/search": ({ url }) =>
+        url.search.includes("q=sun") ? page([sampleEvent({ name: "Sunset Sessions", venue: "Phoenix Grounds" })]) : page(),
+    });
+    renderAt("/", "/", <Home />);
+    const box = await screen.findByRole("combobox", { name: "Search events" });
+    await userEvent.type(box, "sun");
+    const option = await screen.findByRole("option", {}, { timeout: 3000 });
+    expect(option.textContent).toContain("Sunset Sessions");
+    await userEvent.keyboard("{Escape}");
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect((box as HTMLInputElement).value).toBe("");
+  });
+
   it("offers the busiest cities as links under the search, and none when there are no cities", async () => {
     const cities = ["Bengaluru", "Mumbai", "Chennai", "Delhi", "Goa", "Pune"].map((name, i) => ({
       name,

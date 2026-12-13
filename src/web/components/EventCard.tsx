@@ -1,9 +1,9 @@
-import { Badge, Text } from "@cloudflare/kumo";
+import { Badge } from "@cloudflare/kumo";
 import { MapPinIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { eventPath } from "../../shared/slug";
 import type { EventDto } from "../../shared/types";
-import { CATEGORY_LABEL, formatDateTime, formatPrice } from "../lib/format";
+import { formatDateTime, formatPrice } from "../lib/format";
 import { Poster } from "./Poster";
 
 export function AvailabilityBadge({ event }: { event: EventDto }) {
@@ -13,39 +13,50 @@ export function AvailabilityBadge({ event }: { event: EventDto }) {
   return null;
 }
 
+/** Image first, then date, title, place and price in a quiet column: the artwork carries the card, not a frame around it. */
 export function EventCard({ event }: { event: EventDto }) {
   return (
-    <Link
-      to={eventPath(event)}
-      className="group flex flex-col overflow-hidden rounded-xl bg-kumo-base ring ring-kumo-hairline transition hover:ring-kumo-line focus-visible:outline-2"
-    >
-      <div className="aspect-[16/10] overflow-hidden">
-        <Poster event={event} className="transition duration-300 group-hover:scale-[1.03]" />
+    <Link to={eventPath(event)} className="group flex flex-col gap-3 rounded-xl focus-visible:outline-2">
+      <div className="aspect-[16/10] overflow-hidden rounded-xl ring-1 ring-kumo-hairline">
+        <Poster event={event} className="transition duration-300 group-hover:scale-[1.02]" />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <Text variant="secondary" size="xs" bold>
-            {CATEGORY_LABEL[event.category]?.toUpperCase()}
-          </Text>
-          <div className="flex items-center gap-1.5">
-            {event.isSeed && <Badge variant="outline">Sample</Badge>}
-            <AvailabilityBadge event={event} />
-          </div>
-        </div>
-        <h3 className="text-lg font-semibold leading-snug">{event.name}</h3>
-        <div className="flex flex-col gap-1 text-kumo-subtle">
-          <Text variant="secondary" size="sm">
-            {formatDateTime(event.startsAt)}
-          </Text>
-          <span className="flex items-center gap-1 text-sm">
-            <MapPinIcon className="size-4 shrink-0" aria-hidden />
-            <span className="truncate">{event.venue}</span>
-          </span>
-        </div>
-        <div className="mt-auto pt-2">
-          <Text bold>{formatPrice(event.pricePaise)}</Text>
-        </div>
+      <div className="flex flex-col gap-0.5">
+        <p className="m-0 text-sm text-kumo-subtle">
+          {formatDateTime(event.startsAt)}
+          {event.isSeed && (
+            <>
+              {" · "}
+              <span>Sample</span>
+            </>
+          )}
+        </p>
+        <h3 className="m-0 line-clamp-2 text-lg font-semibold leading-snug text-balance group-hover:underline">{event.name}</h3>
+        <p className="m-0 flex items-center gap-1 text-sm text-kumo-subtle">
+          <MapPinIcon className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">{event.venue}</span>
+        </p>
+        <p className="m-0 mt-1 text-sm">
+          <span className="font-medium">{formatPrice(event.pricePaise)}</span>
+          <AvailabilityNote event={event} />
+        </p>
       </div>
     </Link>
+  );
+}
+
+function AvailabilityNote({ event }: { event: EventDto }) {
+  const note = event.started
+    ? { text: "Started", tone: "text-kumo-subtle" }
+    : event.soldOut
+      ? { text: "Sold out", tone: "text-kumo-danger" }
+      : event.availableSeats <= 10
+        ? { text: `${event.availableSeats} left`, tone: "text-kumo-warning" }
+        : null;
+  if (!note) return null;
+  return (
+    <>
+      {" · "}
+      <span className={note.tone}>{note.text}</span>
+    </>
   );
 }
