@@ -12,7 +12,8 @@ const get = (path: string, headers: Record<string, string> = {}) => app.request(
 
 const attr = (html: string, selector: RegExp) => selector.exec(html)?.[1];
 const meta = (html: string, key: string) => attr(html, new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
-const jsonLd = (html: string) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? "null"));
+const jsonLd = (html: string) =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? "null"));
 const soon = (h: number) => new Date(Date.now() + h * HOUR).toISOString();
 
 async function seed() {
@@ -87,7 +88,11 @@ describe("event pages deliver their metadata in the initial HTML", () => {
 
   it("escapes event text in the head, the body and the JSON-LD", async () => {
     const admin = await signUp("admin");
-    const ev = await createEvent(admin.cookie, { name: `<script>alert("x")</script> Night`, code: "XSS-1", description: `</script><img src=x onerror=alert(1)>` });
+    const ev = await createEvent(admin.cookie, {
+      name: `<script>alert("x")</script> Night`,
+      code: "XSS-1",
+      description: `</script><img src=x onerror=alert(1)>`,
+    });
     const html = await (await get(eventPath(ev))).text();
     expect(html).not.toContain("<script>alert");
     expect(html).not.toContain("<img src=x");
@@ -119,11 +124,15 @@ describe("event pages deliver their metadata in the initial HTML", () => {
 
   it("keeps recent past events indexable but marks old ones noindex", async () => {
     const { ev } = await seed();
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 10 * 24 * HOUR, ev.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 10 * 24 * HOUR, ev.id)
+      .run();
     const recent = await (await get(eventPath(ev))).text();
     expect(meta(recent, "robots")).toBe("index,follow");
     expect(jsonLd(recent)[0]).not.toHaveProperty("offers");
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 200 * 24 * HOUR, ev.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 200 * 24 * HOUR, ev.id)
+      .run();
     expect(meta(await (await get(eventPath(ev))).text(), "robots")).toBe("noindex,follow");
   });
 
@@ -181,25 +190,31 @@ describe("home, category and city pages", () => {
     const city = await get("/cities/pune");
     expect(city.status).toBe(200);
     expect(await city.text()).toMatch(/<h1[^>]*>Events in Pune<\/h1>/);
-    for (const path of ["/cities/atlantis", "/categories/concerts", "/categories/nonsense"]) expect((await get(path)).status, path).toBe(404);
+    for (const path of ["/cities/atlantis", "/categories/concerts", "/categories/nonsense"])
+      expect((await get(path)).status, path).toBe(404);
   });
 });
 
 describe("private routes and crawler files", () => {
-  it.each(["/login", "/register", "/bookings", "/bookings/abc", "/admin", "/admin/events/new", "/scan"])("%s is noindex and carries no data", async (path) => {
-    await seed();
-    const res = await get(path);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    const html = await res.text();
-    expect(meta(html, "robots")).toBe("noindex,nofollow");
-    expect(html).not.toContain("Pune Tech Summit");
-  });
+  it.each(["/login", "/register", "/bookings", "/bookings/abc", "/admin", "/admin/events/new", "/scan"])(
+    "%s is noindex and carries no data",
+    async (path) => {
+      await seed();
+      const res = await get(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      const html = await res.text();
+      expect(meta(html, "robots")).toBe("noindex,nofollow");
+      expect(html).not.toContain("Pune Tech Summit");
+    },
+  );
 
   it("generates a sitemap from canonical URLs with real lastmod values", async () => {
     const { ev } = await seed();
     const old = await createEvent((await signUp("admin")).cookie, { name: "Ancient Show", code: "OLD-1" });
-    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?").bind(Date.now() - 200 * 24 * HOUR, old.id).run();
+    await env.DB.prepare("UPDATE events SET starts_at = ? WHERE id = ?")
+      .bind(Date.now() - 200 * 24 * HOUR, old.id)
+      .run();
     const res = await get("/sitemap.xml");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/xml");

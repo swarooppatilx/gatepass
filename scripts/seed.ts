@@ -1,5 +1,5 @@
 // Prints SQL that inserts clearly-flagged sample events (is_seed = 1). Dates are relative to "now"
-// so the demo is never stale. Re-runs keep existing rows (and their seat counts) and only refresh the artwork.
+// so the demo is never stale. Re-runs keep existing rows (and their seat counts) and only refresh the artwork and city.
 const DAY = 86_400_000;
 const now = Date.now();
 
@@ -154,15 +154,29 @@ const events = [
   ],
 ] as const;
 
-const art = (code: string) => (ART[code] ? q(`/seed/${ART[code]}.svg`) : "NULL");
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
+// The code prefix names the city, e.g. BLR-… is Bengaluru; it powers the public city pages.
+const CITY: Record<string, string> = {
+  BLR: "Bengaluru",
+  MUM: "Mumbai",
+  DEL: "Delhi",
+  HYD: "Hyderabad",
+  CHE: "Chennai",
+  PUN: "Pune",
+  KOL: "Kolkata",
+  GOA: "Goa",
+  JAI: "Jaipur",
+};
+const city = (code: string) => q(CITY[code.slice(0, 3)] ?? "");
+
+const art = (code: string) => (ART[code] ? q(`/seed/${ART[code]}.svg`) : "NULL");
 const rows = events.map(([code, name, desc, venue, cat, days, hour, price, seats]) => {
   const d = new Date(now + days * DAY);
   // Local start hour is IST (UTC+5:30): store the matching UTC instant.
   d.setUTCHours(0, hour * 60 - 330, 0, 0);
-  return `(${q(crypto.randomUUID())}, ${q(code)}, ${q(name)}, ${q(desc)}, ${q(venue)}, ${q(cat)}, ${d.getTime()}, ${price}, ${seats}, ${seats}, 1, ${now}, ${now}, ${art(code)})`;
+  return `(${q(crypto.randomUUID())}, ${q(code)}, ${q(name)}, ${q(desc)}, ${q(venue)}, ${city(code)}, ${q(cat)}, ${d.getTime()}, ${price}, ${seats}, ${seats}, 1, ${now}, ${now}, ${art(code)})`;
 });
 
 console.log(
-  `INSERT INTO events (id, code, name, description, venue, category, starts_at, price_paise, total_seats, available_seats, is_seed, created_at, updated_at, image_url) VALUES\n${rows.join(",\n")}\nON CONFLICT(code) DO UPDATE SET image_url = excluded.image_url WHERE events.is_seed = 1 AND events.image_key IS NULL;`,
+  `INSERT INTO events (id, code, name, description, venue, city, category, starts_at, price_paise, total_seats, available_seats, is_seed, created_at, updated_at, image_url) VALUES\n${rows.join(",\n")}\nON CONFLICT(code) DO UPDATE SET image_url = excluded.image_url, city = excluded.city WHERE events.is_seed = 1 AND events.image_key IS NULL;`,
 );

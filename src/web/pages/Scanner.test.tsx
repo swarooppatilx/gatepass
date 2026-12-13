@@ -35,7 +35,7 @@ describe("Scanner outcomes come from the server's verdict", () => {
     });
     expect(await screen.findByText("Admit")).toBeTruthy();
     expect(screen.getByText(/Asha Rao/)).toBeTruthy();
-    expect(calls.find((c) => c.path === "/api/check-in")?.body).toEqual({ credential: "TKT1.some.credential", eventId: "e1" });
+    expect(calls.find((c) => c.path === "/api/check-in")?.body).toEqual({ credential: "TKT1.some.credential", eventId: sampleEvent().id });
   });
 
   it.each([

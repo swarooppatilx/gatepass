@@ -27,7 +27,9 @@ const THEME: Record<string, { surface: string; ink: string; icon: ComponentType<
 };
 
 // Cloudinary serves a resized, auto-format/quality rendition when transformations are inserted after /upload/.
-const optimized = (url: string) => url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_900/");
+const rendition = (url: string, width: number) => url.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width}/`);
+const isCloudinary = (url: string) => url.includes("/image/upload/");
+const WIDTHS = [480, 900, 1400];
 
 function DateChip({ startsAt }: { startsAt: string }) {
   const { day, month } = dayMonth(startsAt);
@@ -40,11 +42,34 @@ function DateChip({ startsAt }: { startsAt: string }) {
 }
 
 /** Event artwork: the uploaded image when there is one, otherwise a typographic date poster. */
-export function Poster({ event, className }: { event: Pick<EventDto, "name" | "category" | "startsAt" | "imageUrl">; className?: string }) {
+export function Poster({
+  event,
+  className,
+  priority = false,
+  sizes = "(min-width: 1024px) 33vw, 100vw",
+}: {
+  event: Pick<EventDto, "name" | "category" | "startsAt" | "imageUrl">;
+  className?: string;
+  /** The page's main above-the-fold image: loaded eagerly and first. Everything else is lazy. */
+  priority?: boolean;
+  sizes?: string;
+}) {
   if (event.imageUrl) {
+    const cdn = isCloudinary(event.imageUrl);
     return (
       <div className={cn("relative size-full overflow-hidden", className)}>
-        <img src={optimized(event.imageUrl)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        <img
+          src={cdn ? rendition(event.imageUrl, 900) : event.imageUrl}
+          srcSet={cdn ? WIDTHS.map((w) => `${rendition(event.imageUrl as string, w)} ${w}w`).join(", ") : undefined}
+          sizes={cdn ? sizes : undefined}
+          alt={`${event.name} event artwork`}
+          width={1200}
+          height={675}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          decoding="async"
+          className="size-full object-cover"
+        />
         <DateChip startsAt={event.startsAt} />
       </div>
     );

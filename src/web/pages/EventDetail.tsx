@@ -1,25 +1,43 @@
 import { Banner, Button, Empty, LinkButton, Loader, Text } from "@cloudflare/kumo";
 import { CalendarBlankIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { MAX_TICKETS_PER_BOOKING } from "../../shared/schemas";
+import { CATEGORY_INFO } from "../../shared/categories";
+import { eventMeta } from "../../shared/seo";
+import { categoryPath, eventPath } from "../../shared/slug";
 import type { EventDto } from "../../shared/types";
 import { AddToCalendar } from "../components/AddToCalendar";
 import { AvailabilityBadge, EventCard } from "../components/EventCard";
 import { Poster } from "../components/Poster";
 import { ApiError, errorMessage } from "../lib/api";
 import { CATEGORY_LABEL, formatLongDate, formatPrice, formatTime } from "../lib/format";
-import { useBook, useEvent, useEvents, useMe } from "../lib/queries";
+import { usePageMeta } from "../lib/pageMeta";
+import { useBook, useDiscover, useEvent, useEvents, useMe } from "../lib/queries";
+import { Breadcrumbs } from "./Landing";
 
 export function EventDetail() {
-  const { id = "" } = useParams();
+  const { id: ref = "" } = useParams();
   const navigate = useNavigate();
-  const { data: event, isPending, error } = useEvent(id);
+  const { pathname } = useLocation();
+  const { data: event, isPending, error } = useEvent(ref);
   const { data: user } = useMe();
-  const book = useBook(id);
+  const { data: discover } = useDiscover();
+  const book = useBook(event?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   // One key per (event, quantity) attempt: retrying the same click can never create a second booking.
   const [attempt, setAttempt] = useState(() => crypto.randomUUID());
+
+  // Old links (a previous name, or the bare id) settle on the canonical URL without adding a history entry.
+  const canonicalPath = event ? eventPath(event) : null;
+  useEffect(() => {
+    if (canonicalPath && pathname !== canonicalPath) navigate(canonicalPath, { replace: true });
+  }, [canonicalPath, pathname, navigate]);
+  usePageMeta(
+    event
+      ? { ...eventMeta(event, window.location.origin, Date.now()) }
+      : { title: "Event | Gatepass", description: "Event details and tickets.", robots: "noindex,nofollow" },
+  );
 
   if (isPending)
     return (
@@ -38,6 +56,7 @@ export function EventDetail() {
     );
   }
 
+  const here = eventPath(event);
   const max = Math.max(1, Math.min(MAX_TICKETS_PER_BOOKING, event.availableSeats));
   const closed = event.soldOut || event.started;
   const total = event.pricePaise * quantity;
@@ -48,7 +67,7 @@ export function EventDetail() {
   };
 
   async function submit() {
-    if (!user) return navigate("/login", { state: { from: `/events/${id}` } });
+    if (!user) return navigate("/login", { state: { from: here } });
     try {
       const { booking } = await book.mutateAsync({ tickets: quantity, key: attempt });
       navigate(`/bookings/${booking.id}`, { state: { justBooked: true } });
@@ -60,8 +79,17 @@ export function EventDetail() {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
       <div className="flex flex-col gap-6">
+        <Breadcrumbs
+          items={[
+            { name: "Home", to: "/" },
+            ...(discover?.categories.some((c) => c.category === event.category)
+              ? [{ name: CATEGORY_INFO[event.category].plural, to: categoryPath(CATEGORY_INFO[event.category].slug) }]
+              : []),
+            { name: event.name },
+          ]}
+        />
         <div className="aspect-[16/8] overflow-hidden rounded-xl">
-          <Poster event={event} />
+          <Poster event={event} priority sizes="(min-width: 1024px) 66vw, 100vw" />
         </div>
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">

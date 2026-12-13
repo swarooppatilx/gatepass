@@ -6,6 +6,7 @@ export const keys = {
   me: ["me"] as const,
   events: (qs: string) => ["events", qs] as const,
   event: (id: string) => ["event", id] as const,
+  discover: ["discover"] as const,
   bookings: ["bookings"] as const,
   booking: (id: string) => ["booking", id] as const,
   overview: (id: string) => ["overview", id] as const,
@@ -23,6 +24,11 @@ export function useMe() {
 
 export const useEvents = (qs: string) =>
   useQuery({ queryKey: keys.events(qs), queryFn: () => api<EventPage>(`/api/events/search?${qs}`), placeholderData: (prev) => prev });
+export type Discover = {
+  categories: { category: string; slug: string; label: string; plural: string; count: number }[];
+  cities: { name: string; slug: string; count: number }[];
+};
+export const useDiscover = () => useQuery({ queryKey: keys.discover, queryFn: () => api<Discover>("/api/discover"), staleTime: 300_000 });
 export const useEvent = (id: string) =>
   useQuery({ queryKey: keys.event(id), queryFn: async () => (await api<{ event: EventDto }>(`/api/events/${id}`)).event });
 export const useBookings = () =>
@@ -48,7 +54,8 @@ export function useBook(eventId: string) {
         headers: { "idempotency-key": key },
       }),
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: keys.event(eventId) });
+      // The event is cached under whatever reference the page was opened with (slug or id), so invalidate all.
+      void qc.invalidateQueries({ queryKey: ["event"] });
       void qc.invalidateQueries({ queryKey: keys.bookings });
       void qc.invalidateQueries({ queryKey: ["events"] });
     },

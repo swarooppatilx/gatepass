@@ -3,11 +3,14 @@ import { CalendarXIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CATEGORIES } from "../../shared/schemas";
+import { homeMeta } from "../../shared/seo";
+import { categoryPath, cityPath, eventPath } from "../../shared/slug";
 import type { EventDto } from "../../shared/types";
 import { EventCard } from "../components/EventCard";
 import { Poster } from "../components/Poster";
 import { CATEGORY_LABEL, formatDateTime, formatPrice } from "../lib/format";
-import { useEvents } from "../lib/queries";
+import { usePageMeta } from "../lib/pageMeta";
+import { useDiscover, useEvents } from "../lib/queries";
 
 const PER_PAGE = 9;
 
@@ -64,6 +67,17 @@ export function Home() {
 
   const { data, isPending, isError, refetch, isPlaceholderData } = useEvents(params.toString());
   const filtered = Boolean(q || sort !== "date" || category !== "all" || price !== "any" || from || to);
+  usePageMeta(
+    homeMeta(window.location.origin, {
+      q,
+      sort: sort === "date" ? "" : sort,
+      category: category === "all" ? "" : category,
+      price: price === "any" ? "" : price,
+      from,
+      to,
+      page: page > 1 ? String(page) : "",
+    }),
+  );
 
   // The soonest upcoming event, only when browsing unfiltered, so it is never at odds with the search above it.
   const nextUp = !filtered && page === 1 ? data?.events.find((e) => !e.started && !e.soldOut) : undefined;
@@ -166,6 +180,56 @@ export function Home() {
           </>
         )}
       </section>
+
+      {!filtered && <Discovery />}
+    </div>
+  );
+}
+
+/** Real links into category and city pages; only categories and cities that have upcoming events appear. */
+function Discovery() {
+  const { data } = useDiscover();
+  if (!data || (data.categories.length === 0 && data.cities.length === 0)) return null;
+  return (
+    <div className="grid gap-8 border-t border-kumo-hairline pt-8 md:grid-cols-2">
+      {data.categories.length > 0 && (
+        <nav aria-labelledby="browse-categories" className="flex flex-col gap-3">
+          <h2 id="browse-categories" className="text-xl font-semibold">
+            Browse by category
+          </h2>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {data.categories.map((c) => (
+              <li key={c.slug}>
+                <Link
+                  to={categoryPath(c.slug)}
+                  className="inline-block rounded-full px-3.5 py-1.5 text-sm ring ring-kumo-hairline hover:ring-kumo-line"
+                >
+                  {c.plural} <span className="text-kumo-subtle">({c.count})</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      {data.cities.length > 0 && (
+        <nav aria-labelledby="browse-cities" className="flex flex-col gap-3">
+          <h2 id="browse-cities" className="text-xl font-semibold">
+            Cities with upcoming events
+          </h2>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {data.cities.map((c) => (
+              <li key={c.slug}>
+                <Link
+                  to={cityPath(c.slug)}
+                  className="inline-block rounded-full px-3.5 py-1.5 text-sm ring ring-kumo-hairline hover:ring-kumo-line"
+                >
+                  Events in {c.name} <span className="text-kumo-subtle">({c.count})</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }
@@ -173,10 +237,15 @@ export function Home() {
 function NextUp({ event }: { event: EventDto }) {
   return (
     <Link
-      to={`/events/${event.id}`}
+      to={eventPath(event)}
       className="group relative block aspect-video overflow-hidden rounded-2xl ring-1 ring-kumo-hairline focus-visible:outline-2"
     >
-      <Poster event={event} className="transition-transform duration-300 group-hover:scale-[1.02]" />
+      <Poster
+        event={event}
+        priority
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        className="transition-transform duration-300 group-hover:scale-[1.02]"
+      />
       <div className="absolute inset-x-0 bottom-0 bg-kumo-contrast/80 p-4 text-kumo-inverse">
         <p className="text-xs font-semibold tracking-[0.15em] uppercase">Next up</p>
         <p className="mt-1 text-lg leading-tight font-semibold">{event.name}</p>

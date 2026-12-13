@@ -9,6 +9,7 @@ import { BookingDetail } from "./pages/BookingDetail";
 import { Bookings } from "./pages/Bookings";
 import { EventDetail } from "./pages/EventDetail";
 import { Home } from "./pages/Home";
+import { CategoryPage, CityPage } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
 
 // Staff-only screens (and the QR decoder) stay out of the attendee bundle.
@@ -48,6 +49,8 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="events/:id" element={<EventDetail />} />
+        <Route path="categories/:slug" element={<CategoryPage />} />
+        <Route path="cities/:slug" element={<CityPage />} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route

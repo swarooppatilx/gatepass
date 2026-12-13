@@ -1,6 +1,7 @@
 import { Badge, Text } from "@cloudflare/kumo";
 import { MapPinIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
+import { eventPath } from "../../shared/slug";
 import type { EventDto } from "../../shared/types";
 import { CATEGORY_LABEL, formatDateTime, formatPrice } from "../lib/format";
 import { Poster } from "./Poster";
@@ -15,7 +16,7 @@ export function AvailabilityBadge({ event }: { event: EventDto }) {
 export function EventCard({ event }: { event: EventDto }) {
   return (
     <Link
-      to={`/events/${event.id}`}
+      to={eventPath(event)}
       className="group flex flex-col overflow-hidden rounded-xl bg-kumo-base ring ring-kumo-hairline transition hover:ring-kumo-line focus-visible:outline-2"
     >
       <div className="aspect-[16/10] overflow-hidden">

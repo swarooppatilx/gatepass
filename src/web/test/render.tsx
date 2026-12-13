@@ -42,11 +42,12 @@ export function renderAt(path: string, routePattern: string, element: ReactEleme
 }
 
 export const sampleEvent = (over: Record<string, unknown> = {}) => ({
-  id: "e1",
+  id: "e1a2b3c4-0000-4000-8000-000000000001",
   code: "EVT-1",
   name: "Sunset Sessions",
   description: "Live music",
   venue: "Open Grounds",
+  city: null,
   category: "concert",
   startsAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
   pricePaise: 50_000,
