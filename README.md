@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/swarooppatilx/gatepass/actions/workflows/ci.yml/badge.svg)](https://github.com/swarooppatilx/gatepass/actions/workflows/ci.yml)
 
-An event ticketing platform: discover events, book seats, get an individual QR pass for every ticket, and check attendees in at the gate. It runs entirely on Cloudflare's free plan.
+Event ticketing from discovery to the gate. Find an event, book seats, get an individual QR pass for every ticket, and check attendees in with a phone. The whole product runs on Cloudflare's free plan.
 
-Live: <https://gatepass.swarooppatil.com>
+Try it live: <https://gatepass.swarooppatil.com>
 
-![Gatepass home](docs/screenshots/production-home.png)
+![Gatepass home page](docs/screenshots/home.webp)
 
 ## What it does
 
@@ -24,6 +24,24 @@ Sample events are labelled "Sample" everywhere they appear, and the site shows n
 - **Booking you can retry.** Every booking carries an `Idempotency-Key` bound to its parameters, so a retry after a timeout returns the original booking instead of creating a second one.
 - **Accounts.** Email verification, password reset, an account page that lists signed-in devices and revokes them, and a generated profile picture (DiceBear Sprouts) that users can change.
 - **Search-engine and share ready.** Each public page is delivered with its own title, canonical URL, Open Graph and Twitter tags and JSON-LD in the first HTML response. The sitemap and `robots.txt` are generated from the database, and private screens are `noindex`.
+
+## Tour
+
+**Choose an event and book.** Each event page leads with its artwork; the booking panel stays beside it on desktop and docks to the bottom of the screen on phones.
+
+![An event page with the booking panel](docs/screenshots/event.webp)
+
+**Receive a pass for every seat.** A booking of two tickets gives two passes, each with its own QR code and status.
+
+![Booking confirmation with two QR passes](docs/screenshots/tickets.webp)
+
+**Check people in from a phone.** Gate staff scan or type a ticket; the server decides, and a ticket is admitted once.
+
+![Phone views of discovery, an event and a successful check-in](docs/screenshots/phones.webp)
+
+**See who is coming.** Admins get sales, check-ins, seats left and the attendee list for each event.
+
+![Admin event overview with attendees](docs/screenshots/admin.webp)
 
 ## Tech stack
 
@@ -142,7 +160,7 @@ Local run on `main`, 13 Dec 2026.
 | `src/web/**/*.test.tsx` | Booking states, discovery, search suggestions, filter chips, cancellation, auth and recovery forms, account pages and menu, name prompt, tickets, scanner | **71 / 71** |
 | Playwright | Register → book → ticket → check in; cancellation; role access; mobile home; SEO | **6 / 6** |
 
-Lint, format check, typecheck and the production build are clean. The Playwright run also regenerates the screenshots in `docs/screenshots/`.
+Lint, format check, typecheck and the production build are clean.
 
 ## CI/CD
 
@@ -165,14 +183,6 @@ It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (Workers and D1 edit per
 7. Register, then promote yourself with `npm run admin:promote -- you@example.com admin --remote`.
 
 Images are uploaded from the browser to Cloudinary using parameters the Worker signs; the Worker then accepts only URLs inside that event's folder of the configured cloud. Until Cloudinary is configured, events show their category photo.
-
-## Screenshots
-
-| | |
-| --- | --- |
-| ![Event page](docs/screenshots/production-event.png) | ![Home on a phone](docs/screenshots/production-home-mobile.png) |
-| ![Digital tickets](docs/screenshots/digital-tickets.png) | ![Check-in](docs/screenshots/check-in-duplicate.png) |
-| ![My bookings](docs/screenshots/my-bookings.png) | ![Admin event](docs/screenshots/admin-event.png) |
 
 ## Security
 

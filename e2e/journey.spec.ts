@@ -1,7 +1,6 @@
 import { type BrowserContext, type Page, expect, test } from "@playwright/test";
 import { createEventViaUi, promote, registerViaApi, signIn, signUpViaUi, uid, visitorContext } from "./helpers";
 
-const shot = (page: Page, name: string) => page.screenshot({ path: `docs/screenshots/${name}.png` });
 
 async function newSession(browser: import("@playwright/test").Browser): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await visitorContext(browser);
@@ -33,14 +32,12 @@ test("register → discover → book → digital ticket → verify → check in"
   await expect(user.page.getByRole("heading", { name: eventName })).toBeVisible();
   await user.page.getByRole("button", { name: "More tickets" }).click();
   await expect(user.page.getByText("₹998")).toBeVisible();
-  await shot(user.page, "event-detail");
   await user.page.getByRole("button", { name: "Book 2 tickets" }).click();
 
   // Digital tickets: one pass (own QR) per seat.
   await expect(user.page.getByText("You're booked!")).toBeVisible();
   await expect(user.page.locator("article")).toHaveCount(2);
   await expect(user.page.getByRole("img", { name: "Ticket QR code" })).toHaveCount(2);
-  await shot(user.page, "digital-tickets");
   const bookingId = user.page.url().split("/").pop();
   const { booking } = await (await user.ctx.request.get(`/api/bookings/${bookingId}`)).json();
   const credential: string = booking.tickets[0].credential;
@@ -50,18 +47,15 @@ test("register → discover → book → digital ticket → verify → check in"
   await admin.page.getByLabel("Or enter ticket code").fill(credential);
   await admin.page.getByRole("button", { name: "Check in" }).click();
   await expect(admin.page.getByText("Admit", { exact: true })).toBeVisible();
-  await shot(admin.page, "check-in-admit");
   await admin.page.getByLabel("Or enter ticket code").fill(credential);
   await admin.page.getByRole("button", { name: "Check in" }).click();
   await expect(admin.page.getByText("Already checked in")).toBeVisible();
-  await shot(admin.page, "check-in-duplicate");
 
   // The attendee's pass now shows as used, and admin overview reflects it.
   await user.page.reload();
   await expect(user.page.getByText("Checked in")).toBeVisible();
   await admin.page.goto(`/admin/events/${eventId}`);
   await expect(admin.page.getByText("1 / 2")).toBeVisible();
-  await shot(admin.page, "admin-event");
 });
 
 test("booking can be cancelled and the seats come back", async ({ browser }) => {
@@ -81,7 +75,6 @@ test("booking can be cancelled and the seats come back", async ({ browser }) => 
   await expect(user.page.getByText("You're booked!")).toBeVisible();
 
   await user.page.goto("/bookings");
-  await shot(user.page, "my-bookings");
   await user.page.getByRole("button", { name: "Cancel booking" }).click();
   await user.page.getByRole("button", { name: "Yes, cancel" }).click();
   await expect(user.page.getByText("Cancelled", { exact: true })).toBeVisible();
@@ -115,5 +108,4 @@ test("home page lists seeded events and filters by category (mobile)", async ({ 
   await expect(page.getByRole("heading", { name: "Find your next night out." })).toBeVisible();
   await page.getByRole("tab", { name: "Sports" }).click();
   await expect(page).toHaveURL(/category=sports/);
-  await shot(page, "home-mobile");
 });
