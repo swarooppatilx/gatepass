@@ -9,7 +9,7 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 - One Cloudflare Worker serves the SPA (Workers Static Assets) and the API under `/api/*` (same origin). Free plan only.
 - Frontend `src/web`: React, Vite, TypeScript, Cloudflare Kumo + Tailwind, React Router, TanStack Query, React Hook Form + Zod. Kumo semantic tokens only, no `dark:`; verify component props against `node_modules/@cloudflare/kumo/ai/component-registry.json`.
 - Backend `src/worker`: Hono, Zod at API boundaries, Drizzle on D1, Better Auth (cookie sessions). Layers: `routes/` (thin HTTP) → `services/` (business rules, SQL) → `db/schema.ts`.
-- `src/shared`: Zod schemas and DTO types used by both sides. Tests in `test/` (Vitest in the Workers runtime) and `e2e/` (Playwright).
+- `src/shared`: Zod schemas and DTO types used by both sides. Backend tests in `test/` (Vitest in the Workers runtime), component tests beside the code in `src/web/**/*.test.tsx` (jsdom), E2E in `e2e/` (Playwright).
 - Infra config lives in `wrangler.jsonc`; use Wrangler (not `cf`) for this project. Do not add KV, Durable Objects, Queues, Workflows, Redis or external hosting. Cloudflare Access is not a substitute for app auth.
 - Event images use Cloudinary (signed direct uploads, Worker holds the secret; no R2). Turnstile protects login and registration.
 
@@ -33,8 +33,9 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 Strict TypeScript, no `any` shortcuts, no suppressed errors, no dead code or speculative abstractions, no unrelated refactors. Comments explain non-obvious reasons only. Do not delete or weaken tests to get green.
 
 ## Commands
-- `npm run dev` · `npm run build` · `npm run typecheck` · `npm run lint` · `npm run format` (Biome) · `npm test` (Workers runtime) · `npm run test:e2e` (builds, serves on :5173)
+- `npm run dev` · `npm run build` · `npm run typecheck` · `npm run lint` · `npm run format` (Biome) · `npm test` (Workers-runtime tests, then jsdom component tests) · `npm run test:e2e` (builds, serves on :5173)
 - Schema: edit `src/worker/db/schema.ts`, `npm run db:generate`, apply with `db:migrate:local` / `db:migrate:remote`. Never run test fixtures against production D1.
+- Grant roles with `npm run admin:promote -- <email> [admin|staff] [--remote]`; there is intentionally no API for it.
 - Seed sample events (flagged `is_seed`): `npm run db:seed:local` / `db:seed:remote`.
 - After editing `wrangler.jsonc`: `npm run cf-typegen`.
 

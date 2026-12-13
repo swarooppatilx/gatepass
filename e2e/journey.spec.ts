@@ -1,10 +1,10 @@
 import { type BrowserContext, type Page, expect, test } from "@playwright/test";
-import { createEventViaUi, promote, registerViaApi, signIn, signUpViaUi, uid } from "./helpers";
+import { createEventViaUi, promote, registerViaApi, signIn, signUpViaUi, uid, visitorContext } from "./helpers";
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `docs/screenshots/${name}.png` });
 
 async function newSession(browser: import("@playwright/test").Browser): Promise<{ ctx: BrowserContext; page: Page }> {
-  const ctx = await browser.newContext({ baseURL: "http://localhost:5173" });
+  const ctx = await visitorContext(browser);
   return { ctx, page: await ctx.newPage() };
 }
 
@@ -105,7 +105,7 @@ test("a regular user cannot reach admin or scanner pages or APIs", async ({ brow
 });
 
 test("home page lists seeded events and filters by category (mobile)", async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: "http://localhost:5173" });
+  const ctx = await visitorContext(browser, { viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Find your next night out." })).toBeVisible();

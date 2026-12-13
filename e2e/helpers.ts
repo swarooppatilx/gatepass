@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { type APIRequestContext, type Page, expect } from "@playwright/test";
+import { type APIRequestContext, type Browser, type BrowserContextOptions, type Page, expect } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-battery";
 export const uid = () => Math.random().toString(36).slice(2, 8);
@@ -51,3 +51,13 @@ export async function createEventViaUi(page: Page, o: { code: string; name: stri
   await expect(page.getByRole("heading", { name: o.name })).toBeVisible();
   return page.url().split("/").pop() as string;
 }
+
+const octet = () => Math.floor(Math.random() * 254) + 1;
+
+/** Each simulated visitor gets its own client IP, so Better Auth's per-IP rate limit sees distinct users. */
+export const visitorContext = (browser: Browser, options: BrowserContextOptions = {}) =>
+  browser.newContext({
+    baseURL: "http://localhost:5173",
+    ...options,
+    extraHTTPHeaders: { "cf-connecting-ip": `10.${octet()}.${octet()}.${octet()}` },
+  });
