@@ -14,6 +14,11 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 - Public pages (`/`, `/events/*`, `/categories/*`, `/cities/*`, `sitemap.xml`, `robots.txt`) and the private SPA routes are answered by the Worker first (`run_worker_first` in `wrangler.jsonc`; `routes/pages.ts`), which injects SEO tags into the `<!--seo:start-->…<!--seo:end-->` region of `index.html`. Add new public routes there and to `run_worker_first`. SEO rules live in `src/shared/seo.ts`; never build canonical URLs elsewhere. Event URLs end in the first 8 hex characters of the id (unique index `events_short_id_idx`): never key a URL on the mutable name.
 - Event images use Cloudinary (signed direct uploads, Worker holds the secret; no R2). Email uses Resend (`RESEND_API_KEY` secret, `RESEND_FROM` var): sent via `waitUntil` after the response, failures swallowed, never carries ticket credentials. Sample-event photos are Unsplash images in `public/seed/` (each with a 1200x630 `-og.jpg` twin for link previews). Turnstile protects login and registration.
 
+## Design direction
+Editorial and event-first, in the spirit of Luma for event pages and District for browsing: artwork leads, typography carries hierarchy, a restrained neutral palette, and few frames, pills or shadows. Event cards are `EventCard` (image, date, title, venue, price; no boxed card); use the same aspect ratio everywhere and a skeleton with the same footprint while loading. No fake counts, scarcity or controls that do nothing. Kumo supplies accessible primitives; product-specific blocks (cards, hero, search, ticket pass) are our own components.
+- Search (`components/SearchBox.tsx`) is an ARIA combobox: debounced, keyboard-navigable, shows only suggestions that match the current text, and never invents entries. Filters live in the URL (`Home.tsx`) and appear as removable chips.
+- Avatars are DiceBear Sprouts rendered in the browser (`lib/avatar.ts`) from a random per-account `avatar_seed`. The seed is set server-side, only the owner can change it (`PUT /api/me/avatar`), and it must never be derived from an id or email.
+
 ## Invariants (keep covered by tests)
 - Unique event code; seats are integers ≥ 1 and never exceed availability; inventory never negative; invalid or failed requests change nothing.
 - Money in integer paise; timestamps UTC epoch ms; the price on a booking is an immutable snapshot.
@@ -27,7 +32,7 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 - Every privileged endpoint enforces its own role check; ownership failures return 404, not 403.
 - Validate all input with Zod; parameterized SQL only; safe error bodies (no stack traces). No tokens in localStorage; never disable CSRF/trusted-origin checks.
 - Turnstile is verified server-side and fails closed once a site key is configured. Better Auth rate limiting is database-backed; app-level limits (`worker/rate-limit.ts`) use the same table. New accounts must verify their email (`REQUIRE_EMAIL_VERIFICATION` in `wrangler.jsonc`; blank it in `.dev.vars` locally). Reset and verification links are single-use and expire after an hour, resets revoke every session, and auth failures never reveal whether an account exists. Post-sign-in redirects go through `shared/redirect.ts`. Security log lines (`worker/security-log.ts`) must never contain passwords, tokens, emails or ticket credentials.
-- Do not weaken password hashing to fit Workers CPU limits.
+- Do not weaken password hashing to fit Workers CPU limits. Sign-in, reset and verification-resend are throttled per account as well as per IP (`index.ts`).
 - Secrets: `.dev.vars` locally (ignored), Worker secrets in production (`BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY`). Never commit them.
 
 ## Code conventions
@@ -43,7 +48,7 @@ Frontend imports use the `@/` alias (= `src/web`) and `@shared/` (= `src/shared`
 ## Workflow
 - Red → Green → Refactor for backend logic; commit the failing test before the implementation when practical. Never claim a test passed without running it.
 - Before finishing a change: typecheck, unit/integration tests, build, and E2E for UI flows.
-- Commits: focused, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). Never rewrite history. AI-assisted commits end with two blank lines, then the real tool identity, e.g. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Commits: focused, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). Do not rewrite history unless the owner explicitly asks (for example to remove a leaked secret). AI-assisted commits end with two blank lines, then the real tool identity, e.g. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Deploy: pushes to `main` deploy via `.github/workflows/ci.yml` after checks pass (secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`); manual: `npm run deploy` (build + `wrangler deploy`) to `gatepass.swarooppatil.com`. Apply remote migrations deliberately first. Smoke-test the live site afterward.
 - Keep committed docs to `README.md`, `AGENTS.md` and `prompts/`. Put scratch notes in `.git/info/exclude`d files, not here.
 
