@@ -8,6 +8,7 @@ import { useNavigate } from "react-router";
 import { z } from "zod";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../shared/schemas";
 import { AvatarPicker } from "@/components/AvatarPicker";
+import { ProfileNameForm } from "@/components/ProfileName";
 import { ResendVerification } from "../components/ResendVerification";
 import { ApiError, api } from "../lib/api";
 import { formatDateTime } from "../lib/format";
@@ -206,7 +207,7 @@ function Sessions({ currentToken }: { currentToken: string | undefined }) {
 
 export function Account() {
   usePageMeta({
-    title: "Account security",
+    title: "Account | Gatepass",
     description: "Manage your Gatepass sign-in, password and devices.",
     robots: "noindex,nofollow",
   });
@@ -241,6 +242,12 @@ export function Account() {
         </dl>
         {!verified && <ResendVerification email={user.email} />}
       </header>
+      <section aria-labelledby="name-heading" className="flex max-w-md flex-col gap-3">
+        <h2 id="name-heading" className="text-xl font-semibold">
+          Display name
+        </h2>
+        <ProfileNameForm key={user.name} initial={user.name} label="Name" />
+      </section>
       <AvatarPicker key={user.avatarSeed} name={user.name} current={user.avatarSeed} />
       <Sessions currentToken={current.data?.session.token} />
       <ChangePassword />
