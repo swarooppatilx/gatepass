@@ -11,7 +11,7 @@ Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierar
 - Backend `src/worker`: Hono, Zod at API boundaries, Drizzle on D1, Better Auth (cookie sessions). Layers: `routes/` (thin HTTP) → `services/` (business rules, SQL) → `db/schema.ts`.
 - `src/shared`: Zod schemas and DTO types used by both sides. Backend tests in `test/` (Vitest in the Workers runtime), component tests beside the code in `src/web/**/*.test.tsx` (jsdom), E2E in `e2e/` (Playwright).
 - Infra config lives in `wrangler.jsonc`; use Wrangler (not `cf`) for this project. Do not add KV, Durable Objects, Queues, Workflows, Redis or external hosting. Cloudflare Access is not a substitute for app auth.
-- Event images use Cloudinary (signed direct uploads, Worker holds the secret; no R2). Turnstile protects login and registration.
+- Event images use Cloudinary (signed direct uploads, Worker holds the secret; no R2). Email uses Resend (`RESEND_API_KEY` secret, `RESEND_FROM` var): sent via `waitUntil` after the response, failures swallowed, never carries ticket credentials. Sample-event artwork is original SVG in `public/seed/`. Turnstile protects login and registration.
 
 ## Invariants (keep covered by tests)
 - Unique event code; seats are integers ≥ 1 and never exceed availability; inventory never negative; invalid or failed requests change nothing.
