@@ -168,7 +168,11 @@ describe("sorting, categories and timestamps", () => {
     const first = (await api(`/api/events/${e.id}`)).json.event;
     expect(first.updatedAt).toBe(first.createdAt);
     await new Promise((r) => setTimeout(r, 15));
-    const upd = await api(`/api/events/${e.id}`, { method: "PUT", cookie: admin.cookie, body: eventBody({ code: "TS-1", name: "Renamed event" }) });
+    const upd = await api(`/api/events/${e.id}`, {
+      method: "PUT",
+      cookie: admin.cookie,
+      body: eventBody({ code: "TS-1", name: "Renamed event" }),
+    });
     expect(Date.parse(upd.json.event.updatedAt)).toBeGreaterThan(Date.parse(first.createdAt));
     expect(upd.json.event.createdAt).toBe(first.createdAt);
   });

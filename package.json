@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tickets --local",
     "db:migrate:remote": "wrangler d1 migrations apply tickets --remote",
+    "admin:promote": "node scripts/promote.ts",
     "db:seed:local": "node scripts/seed.ts > .seed.sql && wrangler d1 execute tickets --local --file .seed.sql",
     "db:seed:remote": "node scripts/seed.ts > .seed.sql && wrangler d1 execute tickets --remote --file .seed.sql",
     "deploy": "npm run build && wrangler deploy"

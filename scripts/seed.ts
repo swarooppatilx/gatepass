@@ -143,9 +143,9 @@ const rows = events.map(([code, name, desc, venue, cat, days, hour, price, seats
   const d = new Date(now + days * DAY);
   // Local start hour is IST (UTC+5:30): store the matching UTC instant.
   d.setUTCHours(0, hour * 60 - 330, 0, 0);
-  return `(${q(crypto.randomUUID())}, ${q(code)}, ${q(name)}, ${q(desc)}, ${q(venue)}, ${q(cat)}, ${d.getTime()}, ${price}, ${seats}, ${seats}, 1, ${now})`;
+  return `(${q(crypto.randomUUID())}, ${q(code)}, ${q(name)}, ${q(desc)}, ${q(venue)}, ${q(cat)}, ${d.getTime()}, ${price}, ${seats}, ${seats}, 1, ${now}, ${now})`;
 });
 
 console.log(
-  `INSERT OR IGNORE INTO events (id, code, name, description, venue, category, starts_at, price_paise, total_seats, available_seats, is_seed, created_at) VALUES\n${rows.join(",\n")};`,
+  `INSERT OR IGNORE INTO events (id, code, name, description, venue, category, starts_at, price_paise, total_seats, available_seats, is_seed, created_at, updated_at) VALUES\n${rows.join(",\n")};`,
 );

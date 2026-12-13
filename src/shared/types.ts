@@ -18,6 +18,8 @@ export type EventDto = {
   started: boolean;
   imageUrl: string | null;
   isSeed: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type TicketStatus = "issued" | "checked_in" | "cancelled";

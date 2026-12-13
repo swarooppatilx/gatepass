@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CATEGORIES = ["concert", "conference", "sports", "theatre", "comedy", "workshop", "festival"] as const;
+export const CATEGORIES = ["concert", "conference", "sports", "theatre", "comedy", "workshop", "festival", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const MAX_TICKETS_PER_BOOKING = 10;
@@ -45,6 +45,7 @@ export const searchSchema = z.object({
     .optional(),
   minPrice: optionalInt.optional(),
   maxPrice: optionalInt.optional(),
+  sort: z.enum(["date", "price_asc", "price_desc"]).default("date"),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(12),
 });

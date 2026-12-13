@@ -28,6 +28,7 @@ export function Home() {
   const price = sp.get("price") ?? "any";
   const from = sp.get("from") ?? "";
   const to = sp.get("to") ?? "";
+  const sort = sp.get("sort") ?? "date";
   const page = Number(sp.get("page") ?? 1) || 1;
 
   // Typing updates local state immediately; the URL (and so the query) follows after a pause.
@@ -52,6 +53,7 @@ export function Home() {
   const band: { min?: number; max?: number } = PRICE_BANDS[price] ?? {};
   const params = new URLSearchParams({ page: String(page), limit: String(PER_PAGE) });
   if (q) params.set("q", q);
+  if (sort !== "date") params.set("sort", sort);
   if (category !== "all") params.set("category", category);
   if (from) params.set("from", startOfDay(from));
   if (to) params.set("to", endOfDay(to));
@@ -59,7 +61,7 @@ export function Home() {
   if (band.max !== undefined) params.set("maxPrice", String(band.max));
 
   const { data, isPending, isError, refetch, isPlaceholderData } = useEvents(params.toString());
-  const filtered = Boolean(q || category !== "all" || price !== "any" || from || to);
+  const filtered = Boolean(q || sort !== "date" || category !== "all" || price !== "any" || from || to);
 
   return (
     <div className="flex flex-col gap-8">
@@ -101,6 +103,15 @@ export function Home() {
               value={price}
               onValueChange={(v) => update({ price: String(v) })}
               items={Object.fromEntries(Object.entries(PRICE_BANDS).map(([k, b]) => [k, b.label]))}
+            />
+          </div>
+          <div className="w-48">
+            <Select
+              label="Sort by"
+              hideLabel={false}
+              value={sort}
+              onValueChange={(v) => update({ sort: String(v) === "date" ? "" : String(v) })}
+              items={{ date: "Soonest first", price_asc: "Price: low to high", price_desc: "Price: high to low" }}
             />
           </div>
           {filtered && (

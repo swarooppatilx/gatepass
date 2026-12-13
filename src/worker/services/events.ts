@@ -25,11 +25,19 @@ export function toEventDto(row: EventRow, now = Date.now()): EventDto {
     started: row.startsAt <= now,
     imageUrl: row.imageUrl,
     isSeed: row.isSeed,
+    createdAt: new Date(row.createdAt).toISOString(),
+    updatedAt: new Date(row.updatedAt).toISOString(),
   };
 }
 
 const codeTaken = () => new AppError(409, "EVENT_CODE_TAKEN", "An event with this code already exists");
 const notFound = () => new AppError(404, "EVENT_NOT_FOUND", "Event not found");
+
+const ORDER = {
+  date: [asc(events.startsAt)],
+  price_asc: [asc(events.pricePaise), asc(events.startsAt)],
+  price_desc: [desc(events.pricePaise), asc(events.startsAt)],
+} as const;
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -52,7 +60,7 @@ export async function searchEvents(env: Env, p: SearchParams, now = Date.now()) 
       .select()
       .from(events)
       .where(where)
-      .orderBy(asc(events.startsAt), asc(events.id))
+      .orderBy(...ORDER[p.sort], asc(events.id))
       .limit(p.limit)
       .offset((p.page - 1) * p.limit),
     db.select({ n: sql<number>`count(*)` }).from(events).where(where),
@@ -119,7 +127,11 @@ export async function updateEvent(env: Env, id: string, input: UpdateEventInput)
 export async function addSeats(env: Env, id: string, seats: number) {
   const updated = await drizzle(env.DB)
     .update(events)
-    .set({ totalSeats: sql`${events.totalSeats} + ${seats}`, availableSeats: sql`${events.availableSeats} + ${seats}`, updatedAt: Date.now() })
+    .set({
+      totalSeats: sql`${events.totalSeats} + ${seats}`,
+      availableSeats: sql`${events.availableSeats} + ${seats}`,
+      updatedAt: Date.now(),
+    })
     .where(eq(events.id, id))
     .returning();
   if (!updated[0]) throw notFound();

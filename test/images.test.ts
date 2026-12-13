@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, createEvent, signUp } from "./helpers";
 
 const sha1 = async (s: string) =>
-  [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s)))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
 type Asset = { public_id: string; secure_url: string; bytes: number; format: string; resource_type: string; type: string };
 const asset = (eventId: string, over: Partial<Asset> = {}): Asset => ({
@@ -45,7 +47,9 @@ describe("event images (Cloudinary)", () => {
     expect(res.status).toBe(200);
     const s = res.json;
     expect(s).toMatchObject({ cloudName: env.CLOUDINARY_CLOUD_NAME, apiKey: env.CLOUDINARY_API_KEY, folder: `events/${event.id}` });
-    expect(s.signature).toBe(await sha1(`allowed_formats=jpg,png,webp&folder=events/${event.id}&timestamp=${s.timestamp}${env.CLOUDINARY_API_SECRET}`));
+    expect(s.signature).toBe(
+      await sha1(`allowed_formats=jpg,png,webp&folder=events/${event.id}&timestamp=${s.timestamp}${env.CLOUDINARY_API_SECRET}`),
+    );
     expect(JSON.stringify(s)).not.toContain(env.CLOUDINARY_API_SECRET);
   });
 

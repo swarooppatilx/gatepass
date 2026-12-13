@@ -22,6 +22,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   comedy: "Comedy",
   workshop: "Workshop",
   festival: "Festival",
+  other: "Other",
 };
 
 /** datetime-local input value (local time) <-> ISO UTC. */

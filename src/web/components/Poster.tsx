@@ -6,6 +6,7 @@ import {
   MusicNotesIcon,
   PresentationChartIcon,
   SoccerBallIcon,
+  TicketIcon,
   WrenchIcon,
 } from "@phosphor-icons/react";
 import type { ComponentType } from "react";
@@ -21,6 +22,7 @@ const THEME: Record<string, { surface: string; ink: string; icon: ComponentType<
   theatre: { surface: "bg-kumo-danger", ink: "text-kumo-inverse", icon: MaskHappyIcon },
   comedy: { surface: "bg-kumo-warning", ink: "text-kumo-inverse", icon: MicrophoneStageIcon },
   workshop: { surface: "bg-kumo-recessed", ink: "text-kumo-default", icon: WrenchIcon },
+  other: { surface: "bg-kumo-recessed", ink: "text-kumo-default", icon: TicketIcon },
   festival: { surface: "bg-kumo-contrast", ink: "text-kumo-inverse", icon: ConfettiIcon },
 };
 
