@@ -1,3 +1,4 @@
+import { usePrivateMeta } from "@/lib/pageMeta";
 import { Banner, Empty, LinkButton, Loader, Text } from "@cloudflare/kumo";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { CancelBookingButton, canCancel } from "../components/CancelBooking";
@@ -10,6 +11,7 @@ import { useBooking } from "../lib/queries";
 import { BookingStatus } from "./Bookings";
 
 export function BookingDetail() {
+  usePrivateMeta("Booking");
   const { id = "" } = useParams();
   const { data: booking, isPending, error } = useBooking(id);
   const navigate = useNavigate();

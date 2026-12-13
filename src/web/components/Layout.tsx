@@ -2,17 +2,21 @@ import { Button, LinkButton, Loader } from "@cloudflare/kumo";
 import { QrCodeIcon, SignOutIcon, TicketIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Footer } from "@/components/Footer";
+import { NamePrompt } from "@/components/ProfileName";
 import { UserAvatar } from "@/components/UserAvatar";
 import { api } from "../lib/api";
 import { useMe } from "../lib/queries";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${isActive ? "bg-kumo-tint text-kumo-default" : "text-kumo-subtle hover:text-kumo-default"}`;
+  `whitespace-nowrap rounded-md px-2 py-1.5 sm:px-3 text-sm font-medium transition ${isActive ? "bg-kumo-tint text-kumo-default" : "text-kumo-subtle hover:text-kumo-default"}`;
 
 export function Layout() {
   const { data: user, isPending } = useMe();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  // Staff see two or three extra links, so on phones their header trades the brand text and the sign-out label for room.
+  const staff = user?.role === "admin" || user?.role === "staff";
 
   async function signOut() {
     await api("/api/auth/sign-out", { method: "POST", body: {} });
@@ -34,12 +38,12 @@ export function Layout() {
         Skip to content
       </a>
       <header className="sticky top-0 z-20 border-b border-kumo-hairline bg-kumo-base/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-4">
           <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
             <TicketIcon weight="fill" className="size-6 text-kumo-brand" aria-hidden />
-            Gatepass
+            <span className={staff ? "max-sm:sr-only" : undefined}>Gatepass</span>
           </Link>
-          <nav aria-label="Main" className="flex flex-1 items-center gap-1">
+          <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             {/* The logo already links home, so phones drop this to leave room for the account links. */}
             <NavLink to="/" end className={(s) => `${navClass(s)} max-sm:hidden`}>
               Discover
@@ -74,7 +78,7 @@ export function Layout() {
                 </span>
               </NavLink>
               <Button variant="ghost" size="sm" icon={SignOutIcon} onClick={signOut}>
-                Sign out
+                <span className={staff ? "max-sm:sr-only" : undefined}>Sign out</span>
               </Button>
             </div>
           ) : (
@@ -89,12 +93,11 @@ export function Layout() {
           )}
         </div>
       </header>
+      {user && <NamePrompt user={user} />}
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
-      <footer className="border-t border-kumo-hairline py-6 text-center text-sm text-kumo-subtle">
-        Gatepass · Sample events are marked “Sample” and are not real listings.
-      </footer>
+      <Footer />
     </div>
   );
 }

@@ -22,6 +22,8 @@ export async function registerViaApi(request: APIRequestContext, name: string, e
 }
 
 export async function signIn(page: Page, email: string) {
+  // Registering through the API leaves a session behind, and the app sends signed-in visitors away from /login.
+  await page.context().clearCookies();
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -29,9 +31,8 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
-export async function signUpViaUi(page: Page, name: string, email: string) {
+export async function signUpViaUi(page: Page, email: string) {
   await page.goto("/register");
-  await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

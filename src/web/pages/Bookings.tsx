@@ -1,3 +1,4 @@
+import { usePrivateMeta } from "@/lib/pageMeta";
 import { Badge, Button, Empty, LinkButton, Loader, Tabs, Text } from "@cloudflare/kumo";
 import { TicketIcon } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -17,6 +18,7 @@ export function BookingStatus({ booking }: { booking: BookingDto }) {
 }
 
 export function Bookings() {
+  usePrivateMeta("My tickets");
   const { data, isPending, error, refetch } = useBookings();
   const navigate = useNavigate();
   const [chosen, setChosen] = useState<BookingGroup | null>(null);

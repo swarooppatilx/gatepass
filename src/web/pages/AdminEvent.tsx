@@ -1,3 +1,4 @@
+import { usePrivateMeta } from "@/lib/pageMeta";
 import { Badge, Banner, Button, Dialog, Empty, Input, LinkButton, Loader, Table, Tabs } from "@cloudflare/kumo";
 import { QrCodeIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ const STATUS_BADGE = { confirmed: "success", cancelled: "destructive", issued: "
 const STATUS_LABEL = { confirmed: "Confirmed", cancelled: "Cancelled", issued: "Not yet arrived", checked_in: "Checked in" } as const;
 
 export function AdminEvent() {
+  usePrivateMeta("Event admin");
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -116,8 +118,8 @@ export function AdminEvent() {
         <Stat label="Revenue" value={formatPrice(stats.revenuePaise)} />
       </div>
 
-      <div className="flex items-end gap-2">
-        <div className="w-32">
+      <div className="flex items-end gap-3">
+        <div className="w-40 shrink-0 [&_input]:w-full [&_input]:min-w-0">
           <Input
             label="Add seats"
             type="number"

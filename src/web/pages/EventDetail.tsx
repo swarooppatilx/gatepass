@@ -49,7 +49,11 @@ export function EventDetail() {
   usePageMeta(
     event
       ? { ...eventMeta(event, window.location.origin, Date.now()) }
-      : { title: "Event | Gatepass", description: "Event details and tickets.", robots: "noindex,nofollow" },
+      : {
+          title: error ? "Event not found | Gatepass" : "Event | Gatepass",
+          description: "Event details and tickets.",
+          robots: "noindex,nofollow",
+        },
   );
 
   if (isPending)
@@ -64,7 +68,11 @@ export function EventDetail() {
       <Empty
         title={missing ? "Event not found" : "Couldn't load this event"}
         description={missing ? "It may have been removed." : errorMessage(error)}
-        contents={<LinkButton href="/">Back to events</LinkButton>}
+        contents={
+          <LinkButton href="/" variant="primary">
+            Back to events
+          </LinkButton>
+        }
       />
     );
   }
@@ -90,8 +98,10 @@ export function EventDetail() {
   }
 
   return (
+    // Source order is the reading and tab order: details, then the booking panel, then related events. On large screens
+    // the panel moves to its own column beside both.
     <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
         <Breadcrumbs
           items={[
             { name: "Home", to: "/" },
@@ -118,9 +128,12 @@ export function EventDetail() {
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{event.name}</h1>
           <div className="flex flex-col gap-1.5 text-kumo-strong">
-            <span className="flex items-center gap-2">
-              <CalendarBlankIcon className="size-5 text-kumo-subtle" aria-hidden />
-              {formatLongDate(event.startsAt)} · {formatTime(event.startsAt)}
+            <span className="flex items-start gap-2">
+              <CalendarBlankIcon className="mt-0.5 size-5 shrink-0 text-kumo-subtle" aria-hidden />
+              <span>
+                <span className="block font-medium">{formatLongDate(event.startsAt)}</span>
+                <span className="block text-kumo-subtle">{formatTime(event.startsAt)}</span>
+              </span>
             </span>
             <span className="flex items-center gap-2">
               <MapPinIcon className="size-5 text-kumo-subtle" aria-hidden />
@@ -133,10 +146,13 @@ export function EventDetail() {
           </div>
           <span className="font-mono text-xs text-kumo-subtle">Event code {event.code}</span>
         </div>
-        <MoreLikeThis event={event} />
       </div>
 
-      <aside id="booking" ref={panel} className="scroll-mt-20 lg:sticky lg:top-20 lg:self-start">
+      <aside
+        id="booking"
+        ref={panel}
+        className="scroll-mt-20 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+      >
         <div className="flex flex-col gap-4 rounded-xl bg-kumo-base p-5 ring ring-kumo-hairline">
           <div className="flex items-baseline justify-between">
             <p className="text-2xl font-semibold">{formatPrice(event.pricePaise)}</p>
@@ -199,6 +215,7 @@ export function EventDetail() {
           )}
         </div>
       </aside>
+      <MoreLikeThis event={event} />
       {!closed && !panelVisible && (
         <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-kumo-hairline bg-kumo-base px-4 py-3 lg:hidden">
           <div>
@@ -222,7 +239,7 @@ function MoreLikeThis({ event }: { event: EventDto }) {
   const others = data?.events.filter((e) => e.id !== event.id).slice(0, 3) ?? [];
   if (others.length === 0) return null;
   return (
-    <section aria-labelledby="more-like-this" className="flex flex-col gap-4 border-t border-kumo-hairline pt-6">
+    <section aria-labelledby="more-like-this" className="flex flex-col gap-4 border-t border-kumo-hairline pt-6 lg:col-start-1">
       <h2 id="more-like-this" className="text-xl font-semibold">
         More like this
       </h2>

@@ -12,6 +12,15 @@
     <title>Gatepass: find events and book tickets</title>
     <meta name="description" content="Browse upcoming events, book tickets and get a scannable QR pass for every seat." />
     <!--seo:end-->
+    <style>
+      /* The Worker puts crawler-readable markup in #root. It stays out of sight until React replaces it, so visitors never see it unstyled. */
+      #root > main[data-prerender] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    </style>
+    <noscript>
+      <style>
+        #root > main[data-prerender] { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+      </style>
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

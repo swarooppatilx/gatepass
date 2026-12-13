@@ -9,11 +9,27 @@ afterEach(() => vi.unstubAllGlobals());
 const config = { "GET /api/config": () => ({ json: { turnstileSiteKey: "", imagesEnabled: false } }) };
 const password = (label = "Password") => screen.getByLabelText(label, { exact: true });
 
+describe("when already signed in", () => {
+  it("leaves the sign-in and sign-up screens instead of showing the form again", async () => {
+    const me = { id: "u1", name: "Asha Rao", email: "asha@example.com", emailVerified: true, role: "user", avatarSeed: "abcdefgh" };
+    mockApi({ ...config, "GET /api/me": () => ({ json: { user: me } }) });
+    renderAt("/login", "/login", <Login />);
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Welcome back" })).toBeNull());
+  });
+});
+
 describe("sign up", () => {
+  it("asks for an email and a password only; the name comes later", () => {
+    mockApi(config);
+    renderAt("/register", "/register", <Register />);
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+    expect(password()).toBeTruthy();
+  });
+
   it("validates input before calling the API, and states the 10-character rule", async () => {
     const calls = mockApi(config);
     renderAt("/register", "/register", <Register />);
-    await userEvent.type(screen.getByLabelText("Name"), "Asha");
     await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
     await userEvent.type(password(), "short");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -25,7 +41,6 @@ describe("sign up", () => {
   it("asks the user to verify their email instead of signing them in", async () => {
     const calls = mockApi({ ...config, "POST /api/auth/register": () => ({ json: { token: null, user: { id: "u" } } }) });
     renderAt("/register", "/register", <Register />);
-    await userEvent.type(screen.getByLabelText("Name"), "Asha Rao");
     await userEvent.type(screen.getByLabelText("Email"), "asha@example.com");
     await userEvent.type(password(), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -33,7 +48,7 @@ describe("sign up", () => {
     expect(screen.getByText(/asha@example.com/)).toBeTruthy();
     expect(screen.queryByTestId("navigated")).toBeNull();
     expect(calls.find((c) => c.path === "/api/auth/register")?.body).toEqual({
-      name: "Asha Rao",
+      name: "Asha",
       email: "asha@example.com",
       password: "correct-horse-battery",
       callbackURL: "/email-verified",
@@ -49,7 +64,6 @@ describe("sign up", () => {
       "GET /api/me": () => ({ json: { user: null } }),
     });
     renderAt("/register", "/register", <Register />);
-    await userEvent.type(screen.getByLabelText("Name"), "Asha Rao");
     await userEvent.type(screen.getByLabelText("Email"), "asha@example.com");
     await userEvent.type(password(), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -59,7 +73,6 @@ describe("sign up", () => {
   it("shows a generic message when sign-up fails, without saying why", async () => {
     mockApi({ ...config, "POST /api/auth/register": () => ({ status: 400, json: { code: "INVALID", message: "internal detail" } }) });
     renderAt("/register", "/register", <Register />);
-    await userEvent.type(screen.getByLabelText("Name"), "Asha Rao");
     await userEvent.type(screen.getByLabelText("Email"), "asha@example.com");
     await userEvent.type(password(), "correct-horse-battery");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));

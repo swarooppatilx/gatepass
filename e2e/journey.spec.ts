@@ -22,7 +22,7 @@ test("register → discover → book → digital ticket → verify → check in"
 
   // Attendee registers, finds the event with search, and books two tickets.
   const user = await newSession(browser);
-  await signUpViaUi(user.page, "Asha Attendee", `asha-${tag}@example.com`);
+  await signUpViaUi(user.page, `asha-${tag}@example.com`);
   await user.page.goto("/");
   await user.page.getByLabel("Search events").fill(eventName);
   // When this is the only event it is both the featured "Next up" link and a list card, so take the first.
@@ -74,7 +74,7 @@ test("booking can be cancelled and the seats come back", async ({ browser }) => 
   const eventId = await createEventViaUi(admin.page, { code: `CXL-${tag.toUpperCase()}`, name: `E2E Cancel ${tag}`, seats: 3, price: 100 });
 
   const user = await newSession(browser);
-  await signUpViaUi(user.page, "Cancel Carl", `carl-${tag}@example.com`);
+  await signUpViaUi(user.page, `carl-${tag}@example.com`);
   await user.page.goto(`/events/${eventId}`);
   await user.page.getByRole("button", { name: "More tickets" }).click();
   await user.page.getByRole("button", { name: "Book 2 tickets" }).click();
@@ -94,7 +94,7 @@ test("booking can be cancelled and the seats come back", async ({ browser }) => 
 test("a regular user cannot reach admin or scanner pages or APIs", async ({ browser }) => {
   const tag = uid();
   const user = await newSession(browser);
-  await signUpViaUi(user.page, "Plain User", `plain-${tag}@example.com`);
+  await signUpViaUi(user.page, `plain-${tag}@example.com`);
   await user.page.goto("/admin");
   await expect(user.page.getByText("You don't have access to this page.")).toBeVisible();
   expect((await user.ctx.request.get("/api/admin/events")).status()).toBe(403);

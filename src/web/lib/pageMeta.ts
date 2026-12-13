@@ -34,3 +34,8 @@ export function usePageMeta(meta: Pick<PageMeta, "title" | "description" | "robo
     else link.remove();
   }, [title, description, robots, canonical]);
 }
+
+/** Tab title for signed-in and account screens: stays out of search results and replaces the previous page's title. */
+export function usePrivateMeta(title: string) {
+  usePageMeta({ title: `${title} | Gatepass`, description: `${title} on Gatepass.`, robots: "noindex,nofollow" });
+}

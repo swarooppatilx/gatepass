@@ -80,7 +80,7 @@ export function homeBody(counts: Counts, events: EventDto[]): string {
   const cats = counts.categories.map((c) => `<li>${link(categoryPath(c.slug), c.plural)} (${c.count})</li>`).join("");
   const cities = counts.cities.map((c) => `<li>${link(cityPath(c.slug), `Events in ${c.name}`)} (${c.count})</li>`).join("");
   return [
-    "<main>",
+    "<main data-prerender>",
     "<h1>Find your next night out.</h1>",
     "<p>Concerts, conferences, matches and more. Book in seconds, walk in with a QR code.</p>",
     cats ? `<nav aria-label="Browse by category"><h2>Browse by category</h2><ul>${cats}</ul></nav>` : "",
@@ -91,14 +91,14 @@ export function homeBody(counts: Counts, events: EventDto[]): string {
 }
 
 export function listingBody(crumbs: { name: string; href?: string }[], heading: string, intro: string, events: EventDto[]): string {
-  return `<main>${breadcrumbNav(crumbs)}<h1>${esc(heading)}</h1><p>${esc(intro)}</p>${eventList(events)}</main>`;
+  return `<main data-prerender>${breadcrumbNav(crumbs)}<h1>${esc(heading)}</h1><p>${esc(intro)}</p>${eventList(events)}</main>`;
 }
 
 export function eventBody(event: EventDto, crumbs: { name: string; href?: string }[], related: EventDto[]): string {
   const state = event.started ? "This event has already taken place." : event.soldOut ? "Sold out." : `${event.availableSeats} seats left.`;
   const info = CATEGORY_INFO[event.category];
   return [
-    "<main>",
+    "<main data-prerender>",
     breadcrumbNav(crumbs),
     `<h1>${esc(event.name)}</h1>`,
     event.description ? `<p>${esc(event.description)}</p>` : "",
@@ -108,4 +108,5 @@ export function eventBody(event: EventDto, crumbs: { name: string; href?: string
   ].join("");
 }
 
-export const notFoundBody = (what: string) => `<main><h1>${esc(what)}</h1><p>${link("/", "Browse upcoming events")}</p></main>`;
+export const notFoundBody = (what: string) =>
+  `<main data-prerender><h1>${esc(what)}</h1><p>${link("/", "Browse upcoming events")}</p></main>`;

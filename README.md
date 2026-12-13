@@ -127,6 +127,7 @@ Local run on `main`, 13 Dec 2026.
 | `test/auth.test.ts` | Register and login, cookie flags, role escalation, CSRF, Turnstile | 7 / 7 |
 | `test/account.test.ts` | Verification, reset, sessions, change-password, enumeration, throttles, body size, security log | 20 / 20 |
 | `test/avatar.test.ts` | Random seeds, own-avatar-only updates, validation, admin view | 12 / 12 |
+| `test/profile.test.ts` | Placeholder name from the email, own-name-only updates, validation | 15 / 15 |
 | `test/redirect.test.ts` | Return-URL validation | 15 / 15 |
 | `test/events.test.ts` | CRUD, add-seats, search, filters, sorting, pagination | 20 / 20 |
 | `test/bookings.test.ts` | Booking, idempotency, rollback, concurrent bookings and cancels, ownership | 28 / 28 |

@@ -1,3 +1,4 @@
+import { usePrivateMeta } from "@/lib/pageMeta";
 import { Badge, Button, Empty, LinkButton, Loader, Table } from "@cloudflare/kumo";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,10 +9,17 @@ import { api, errorMessage } from "../lib/api";
 import { formatDateTime, formatPrice } from "../lib/format";
 
 export function AdminEvents() {
+  usePrivateMeta("Manage events");
   const navigate = useNavigate();
   const { data, isPending, error } = useQuery({
     queryKey: ["admin-events"],
-    queryFn: async () => (await api<{ events: EventDto[] }>("/api/admin/events")).events,
+    queryFn: async () => {
+      const { events } = await api<{ events: EventDto[] }>("/api/admin/events");
+      // Upcoming events first with the soonest on top; events that have started follow, most recent first.
+      const upcoming = events.filter((e) => !e.started).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      const started = events.filter((e) => e.started).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+      return [...upcoming, ...started];
+    },
   });
 
   return (
@@ -92,6 +100,7 @@ export function AdminEvents() {
 }
 
 export function NewEvent() {
+  usePrivateMeta("New event");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const create = useMutation({

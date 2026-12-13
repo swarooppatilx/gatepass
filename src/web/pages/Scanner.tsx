@@ -1,3 +1,4 @@
+import { usePrivateMeta } from "@/lib/pageMeta";
 import { Banner, Button, Empty, Input, Loader, Select } from "@cloudflare/kumo";
 import { CameraIcon, CameraSlashIcon, CheckCircleIcon, WarningCircleIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -40,6 +41,7 @@ const TONE = {
 };
 
 export function Scanner() {
+  usePrivateMeta("Check-in");
   const [sp, setSp] = useSearchParams();
   const { data: events, isPending } = useQuery({
     queryKey: ["gate-events"],

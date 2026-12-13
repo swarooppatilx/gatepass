@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../shared/schemas";
-import { AuthShell } from "../components/AuthShell";
+import { AUTH_LINK, AuthShell } from "../components/AuthShell";
 import { ResendVerification } from "../components/ResendVerification";
 import { Turnstile } from "../components/Turnstile";
 import { ApiError, api } from "../lib/api";
@@ -55,7 +55,7 @@ export function ForgotPassword() {
         title="Check your email"
         subtitle={`If an account exists for ${sentTo}, we've sent a link to choose a new password.`}
         footer={
-          <Link className="font-medium text-kumo-link underline" to="/login">
+          <Link className={AUTH_LINK} to="/login">
             Back to sign in
           </Link>
         }
@@ -71,7 +71,7 @@ export function ForgotPassword() {
       title="Forgot your password?"
       subtitle="Enter your email and we'll send you a link to choose a new one."
       footer={
-        <Link className="font-medium text-kumo-link underline" to="/login">
+        <Link className={AUTH_LINK} to="/login">
           Back to sign in
         </Link>
       }
@@ -116,7 +116,7 @@ export function ResetPassword() {
         title="This link has expired"
         subtitle="Reset links work once and last for an hour."
         footer={
-          <Link className="font-medium text-kumo-link underline" to="/login">
+          <Link className={AUTH_LINK} to="/login">
             Back to sign in
           </Link>
         }
@@ -184,7 +184,7 @@ export function EmailVerified() {
         title="Email verified"
         subtitle="Your account is ready. You're signed in."
         footer={
-          <Link className="font-medium text-kumo-link underline" to="/login">
+          <Link className={AUTH_LINK} to="/login">
             Sign in on another device
           </Link>
         }
