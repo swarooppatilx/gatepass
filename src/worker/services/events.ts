@@ -1,0 +1,128 @@
+import { and, asc, eq, gt, gte, lte, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import type { CreateEventInput, SearchParams, UpdateEventInput } from "../../shared/schemas";
+import { events } from "../db/schema";
+import { AppError } from "../errors";
+import { isConstraintError } from "../validate";
+
+type EventRow = typeof events.$inferSelect;
+
+export function toEventDto(row: EventRow, now = Date.now()) {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    description: row.description,
+    venue: row.venue,
+    category: row.category,
+    startsAt: new Date(row.startsAt).toISOString(),
+    pricePaise: row.pricePaise,
+    totalSeats: row.totalSeats,
+    availableSeats: row.availableSeats,
+    soldOut: row.availableSeats === 0,
+    started: row.startsAt <= now,
+    imageUrl: row.imageKey ? `/api/images/${row.imageKey}` : null,
+    isSeed: row.isSeed,
+  };
+}
+export type EventDto = ReturnType<typeof toEventDto>;
+
+const codeTaken = () => new AppError(409, "EVENT_CODE_TAKEN", "An event with this code already exists");
+const notFound = () => new AppError(404, "EVENT_NOT_FOUND", "Event not found");
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export async function searchEvents(env: Env, p: SearchParams, now = Date.now()) {
+  const db = drizzle(env.DB);
+  const like = p.q ? `%${escapeLike(p.q)}%` : null;
+  const where = and(
+    gt(events.startsAt, now), // past events are never listed
+    like ? sql`(${events.name} LIKE ${like} ESCAPE '\\' OR ${events.venue} LIKE ${like} ESCAPE '\\' OR ${events.code} LIKE ${like} ESCAPE '\\')` : undefined,
+    p.category ? eq(events.category, p.category) : undefined,
+    p.from !== undefined ? gte(events.startsAt, p.from) : undefined,
+    p.to !== undefined ? lte(events.startsAt, p.to) : undefined,
+    p.minPrice !== undefined ? gte(events.pricePaise, p.minPrice) : undefined,
+    p.maxPrice !== undefined ? lte(events.pricePaise, p.maxPrice) : undefined,
+  );
+  const [rows, count] = await Promise.all([
+    db.select().from(events).where(where).orderBy(asc(events.startsAt), asc(events.id)).limit(p.limit).offset((p.page - 1) * p.limit),
+    db.select({ n: sql<number>`count(*)` }).from(events).where(where),
+  ]);
+  return { events: rows.map((r) => toEventDto(r, now)), total: count[0]?.n ?? 0, page: p.page, limit: p.limit };
+}
+
+export async function getEvent(env: Env, id: string) {
+  const [row] = await drizzle(env.DB).select().from(events).where(eq(events.id, id));
+  if (!row) throw notFound();
+  return row;
+}
+
+export async function createEvent(env: Env, input: CreateEventInput, now = Date.now()) {
+  if (input.startsAt <= now) throw new AppError(400, "VALIDATION_ERROR", "Event must start in the future");
+  const id = crypto.randomUUID();
+  try {
+    await drizzle(env.DB).insert(events).values({
+      id,
+      code: input.code,
+      name: input.name,
+      description: input.description,
+      venue: input.venue,
+      category: input.category,
+      startsAt: input.startsAt,
+      pricePaise: input.pricePaise,
+      totalSeats: input.totalSeats,
+      availableSeats: input.totalSeats,
+      createdAt: now,
+    });
+  } catch (err) {
+    if (isConstraintError(err, "events.code")) throw codeTaken();
+    throw err;
+  }
+  return getEvent(env, id);
+}
+
+export async function updateEvent(env: Env, id: string, input: UpdateEventInput) {
+  try {
+    const updated = await drizzle(env.DB)
+      .update(events)
+      .set({
+        code: input.code,
+        name: input.name,
+        description: input.description,
+        venue: input.venue,
+        category: input.category,
+        startsAt: input.startsAt,
+        pricePaise: input.pricePaise,
+      })
+      .where(eq(events.id, id))
+      .returning();
+    if (!updated[0]) throw notFound();
+    return updated[0];
+  } catch (err) {
+    if (isConstraintError(err, "events.code")) throw codeTaken();
+    throw err;
+  }
+}
+
+/** Atomic increment: total and available move together, so available <= total always holds. */
+export async function addSeats(env: Env, id: string, seats: number) {
+  const updated = await drizzle(env.DB)
+    .update(events)
+    .set({ totalSeats: sql`${events.totalSeats} + ${seats}`, availableSeats: sql`${events.availableSeats} + ${seats}` })
+    .where(eq(events.id, id))
+    .returning();
+  if (!updated[0]) throw notFound();
+  return updated[0];
+}
+
+export async function deleteEvent(env: Env, id: string) {
+  const event = await getEvent(env, id);
+  try {
+    await drizzle(env.DB).delete(events).where(eq(events.id, id));
+  } catch (err) {
+    // bookings/tickets reference the event; history must not be orphaned
+    if (isConstraintError(err, "FOREIGN KEY")) throw new AppError(409, "EVENT_HAS_BOOKINGS", "Events with bookings cannot be deleted");
+    throw err;
+  }
+  if (event.imageKey) await env.IMAGES.delete(event.imageKey);
+}

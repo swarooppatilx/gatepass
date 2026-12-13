@@ -10,7 +10,7 @@ const eventFields = {
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9-]{3,24}$/, "Code must be 3-24 characters: letters, digits or hyphens"),
+    .regex(/^[A-Z0-9-]{2,24}$/, "Code must be 2-24 characters: letters, digits or hyphens"),
   name: z.string().trim().min(3).max(120),
   description: z.string().trim().max(4000).default(""),
   venue: z.string().trim().min(2).max(160),
