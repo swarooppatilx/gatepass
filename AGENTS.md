@@ -1,0 +1,49 @@
+# AGENTS.md
+
+Event Ticket Booking System ("Gatepass"). Journey: DISCOVER → EXPLORE → BOOK → RECEIVE TICKET → ATTEND → CHECK IN.
+The supplied Incubyte specification (TDD Kata: Event Ticket Booking System) is the source of truth for functional requirements. QR tickets and check-in are enhancements and must never compromise core booking.
+
+Out of scope: payments, waitlists, ticket transfers, seat maps, organizer hierarchies.
+
+## Stack and layout
+- One Cloudflare Worker serves the SPA (Workers Static Assets) and the API under `/api/*` (same origin). Free plan only.
+- Frontend `src/web`: React, Vite, TypeScript, Cloudflare Kumo + Tailwind, React Router, TanStack Query, React Hook Form + Zod. Kumo semantic tokens only, no `dark:`; verify component props against `node_modules/@cloudflare/kumo/ai/component-registry.json`.
+- Backend `src/worker`: Hono, Zod at API boundaries, Drizzle on D1, Better Auth (cookie sessions). Layers: `routes/` (thin HTTP) → `services/` (business rules, SQL) → `db/schema.ts`.
+- `src/shared`: Zod schemas and DTO types used by both sides. Tests in `test/` (Vitest in the Workers runtime) and `e2e/` (Playwright).
+- Infra config lives in `wrangler.jsonc`; use Wrangler (not `cf`) for this project. Do not add KV, Durable Objects, Queues, Workflows, Redis or external hosting. Cloudflare Access is not a substitute for app auth.
+- Event images use Cloudinary (signed direct uploads, Worker holds the secret; no R2). Turnstile protects login and registration.
+
+## Invariants (keep covered by tests)
+- Unique event code; seats are integers ≥ 1 and never exceed availability; inventory never negative; invalid or failed requests change nothing.
+- Money in integer paise; timestamps UTC epoch ms; the price on a booking is an immutable snapshot.
+- No booking or cancellation once the event has started; only the owner cancels; cancelling twice is rejected; cancellation restores seats exactly once.
+- D1 has atomic `batch()` but no interactive transactions: use conditional UPDATEs and `changes()`-guarded batches (see `services/bookings.ts`), never read-check-write in application code.
+- Booking requires an `Idempotency-Key`, scoped per user and bound to the request parameters.
+- Tickets: one per seat, status separate from booking status, credential is an opaque HMAC-based value, only its SHA-256 is stored, never logged. Redemption is one conditional UPDATE; cancelled or used tickets are refused.
+
+## Security
+- Identity and role come only from the server-side session; never from the request body. Role cannot be set via any API.
+- Every privileged endpoint enforces its own role check; ownership failures return 404, not 403.
+- Validate all input with Zod; parameterized SQL only; safe error bodies (no stack traces). No tokens in localStorage; never disable CSRF/trusted-origin checks.
+- Turnstile is verified server-side and fails closed once a site key is configured. Better Auth rate limiting is database-backed.
+- Do not weaken password hashing to fit Workers CPU limits.
+- Secrets: `.dev.vars` locally (ignored), Worker secrets in production (`BETTER_AUTH_SECRET`, `TICKET_SECRET`, `TURNSTILE_SECRET_KEY`). Never commit them.
+
+## Code conventions
+Strict TypeScript, no `any` shortcuts, no suppressed errors, no dead code or speculative abstractions, no unrelated refactors. Comments explain non-obvious reasons only. Do not delete or weaken tests to get green.
+
+## Commands
+- `npm run dev` · `npm run build` · `npm run typecheck` · `npm test` (Workers runtime) · `npm run test:e2e` (builds, serves on :5173)
+- Schema: edit `src/worker/db/schema.ts`, `npm run db:generate`, apply with `db:migrate:local` / `db:migrate:remote`. Never run test fixtures against production D1.
+- Seed sample events (flagged `is_seed`): `npm run db:seed:local` / `db:seed:remote`.
+- After editing `wrangler.jsonc`: `npm run cf-typegen`.
+
+## Workflow
+- Red → Green → Refactor for backend logic; commit the failing test before the implementation when practical. Never claim a test passed without running it.
+- Before finishing a change: typecheck, unit/integration tests, build, and E2E for UI flows.
+- Commits: focused, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). Never rewrite history. AI-assisted commits end with two blank lines, then the real tool identity, e.g. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Deploy: `npm run deploy` (build + `wrangler deploy`) to `tickets.swarooppatil.com`. Apply remote migrations deliberately first. Smoke-test the live site afterward.
+- Keep committed docs to `README.md`, `AGENTS.md` and `prompts/`. Put scratch notes in `.git/info/exclude`d files, not here.
+
+## Delivery obligations
+Deadline: 10:00 PM IST, 13 Dec 2026. Deliver: public repo or git bundle, README (setup, screenshots, test report, `My AI Usage`), complete unedited AI conversation exports in `prompts/` (credentials/personal data may be redacted), live deployment, CI/CD via GitHub Actions (format, lint, typecheck, tests, build; deploy from the production branch only after checks pass).

@@ -18,10 +18,13 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "tickets-event-images" }],
+  "routes": [{ "pattern": "tickets.swarooppatil.com", "custom_domain": true }],
   "vars": {
     "APP_URL": "https://tickets.swarooppatil.com",
-    "TURNSTILE_SITE_KEY": ""
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGtVrDEqa0_ezaY3",
+    // Public Cloudinary identifiers; the API secret is a Worker secret (CLOUDINARY_API_SECRET).
+    "CLOUDINARY_CLOUD_NAME": "",
+    "CLOUDINARY_API_KEY": ""
   },
   "observability": { "enabled": true }
 }

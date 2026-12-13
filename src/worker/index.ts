@@ -4,7 +4,7 @@ import { getAuth } from "./auth";
 import { AppError } from "./errors";
 import type { Role } from "../shared/types";
 import type { AppEnv } from "./middleware";
-import { imageServe, imageUpload } from "./routes/images";
+import { imageUpload } from "./routes/images";
 import { admin, checkIn, tickets } from "./routes/tickets";
 import bookings from "./routes/bookings";
 import events from "./routes/events";
@@ -44,13 +44,12 @@ app.all("/api/auth/*", (c) => {
 
 app.route("/api/events", imageUpload);
 app.route("/api/events", events);
-app.route("/api/images", imageServe);
 app.route("/api/bookings", bookings);
 app.route("/api/check-in", checkIn);
 app.route("/api/tickets", tickets);
 app.route("/api/admin", admin);
 // Public, non-secret runtime config for the SPA (Turnstile site keys are meant to be public).
-app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KEY }));
+app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KEY, imagesEnabled: Boolean(c.env.CLOUDINARY_API_SECRET) }));
 // Signed-out is a normal state for the SPA, so this answers 200 with null rather than a 401 that logs as a browser error.
 app.get("/api/me", async (c) => {
   const session = await getAuth(c.env).api.getSession({ headers: c.req.raw.headers });

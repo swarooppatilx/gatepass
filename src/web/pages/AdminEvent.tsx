@@ -1,6 +1,6 @@
 import { Badge, Banner, Button, Dialog, Empty, Input, LinkButton, Loader, Table, Tabs } from "@cloudflare/kumo";
 import { QrCodeIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { EventForm, type EventPayload } from "../components/EventForm";
@@ -34,6 +34,7 @@ export function AdminEvent() {
   const [seatsInput, setSeatsInput] = useState("10");
   const upload = useMutation({ mutationFn: (file: File) => uploadImage(id, file), onSuccess: refresh });
   const fileRef = useRef<HTMLInputElement>(null);
+  const { data: config } = useQuery({ queryKey: ["config"], queryFn: () => api<{ imagesEnabled: boolean }>("/api/config"), staleTime: Infinity });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = useMutation({
     mutationFn: () => api(`/api/events/${id}`, { method: "DELETE" }),
@@ -63,6 +64,8 @@ export function AdminEvent() {
             <LinkButton href={`/scan?event=${event.id}`} variant="primary" icon={QrCodeIcon} onClick={(e) => { e.preventDefault(); navigate(`/scan?event=${event.id}`); }}>
               Open check-in
             </LinkButton>
+            {config?.imagesEnabled && (
+              <>
             <input
               ref={fileRef}
               type="file"
@@ -74,6 +77,8 @@ export function AdminEvent() {
             <Button variant="secondary" icon={UploadSimpleIcon} loading={upload.isPending} onClick={() => fileRef.current?.click()}>
               {event.imageUrl ? "Replace image" : "Upload image"}
             </Button>
+              </>
+            )}
             <Button variant="secondary-destructive" icon={TrashIcon} onClick={() => setConfirmDelete(true)}>
               Delete
             </Button>
@@ -133,13 +138,23 @@ export function AdminEvent() {
   );
 }
 
-/** Raw-body upload: the Content-Type header carries the image type (the API validates it and the file's magic bytes). */
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** Direct-to-Cloudinary upload with a Worker-signed request, then the Worker validates and stores the URL. */
 async function uploadImage(id: string, file: File) {
-  const res = await fetch(`/api/events/${id}/image`, { method: "PUT", body: file, headers: { "content-type": file.type }, credentials: "same-origin" });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new ApiError(res.status, data?.error?.code ?? "UPLOAD_FAILED", data?.error?.message ?? "Upload failed");
-  }
+  if (file.size > MAX_IMAGE_BYTES) throw new ApiError(413, "IMAGE_TOO_LARGE", "Images are limited to 5 MB");
+  const sig = await api<{ cloudName: string; apiKey: string; folder: string; timestamp: number; allowedFormats: string; signature: string }>(`/api/events/${id}/image/signature`, { method: "POST" });
+  const form = new FormData();
+  form.set("file", file);
+  form.set("api_key", sig.apiKey);
+  form.set("timestamp", String(sig.timestamp));
+  form.set("folder", sig.folder);
+  form.set("allowed_formats", sig.allowedFormats);
+  form.set("signature", sig.signature);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: "POST", body: form });
+  const data = (await res.json().catch(() => null)) as { secure_url?: string; error?: { message?: string } } | null;
+  if (!res.ok || !data?.secure_url) throw new ApiError(res.status, "UPLOAD_FAILED", data?.error?.message ?? "Upload failed");
+  await api(`/api/events/${id}/image`, { method: "PUT", body: { url: data.secure_url } });
 }
 
 function BookingsTable({ rows }: { rows: { id: string; user: { name: string; email: string }; quantity: number; totalPricePaise: number; status: "confirmed" | "cancelled"; bookedAt: string }[] }) {

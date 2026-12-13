@@ -15,10 +15,13 @@ const THEME: Record<string, { surface: string; ink: string; icon: ComponentType<
   festival: { surface: "bg-kumo-contrast", ink: "text-kumo-inverse", icon: ConfettiIcon },
 };
 
+// Cloudinary serves a resized, auto-format/quality rendition when transformations are inserted after /upload/.
+const optimized = (url: string) => url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_900/");
+
 /** Event artwork: the uploaded image when there is one, otherwise a typographic date poster. */
 export function Poster({ event, className }: { event: Pick<EventDto, "name" | "category" | "startsAt" | "imageUrl">; className?: string }) {
   if (event.imageUrl) {
-    return <img src={event.imageUrl} alt="" loading="lazy" decoding="async" className={cn("size-full object-cover", className)} />;
+    return <img src={optimized(event.imageUrl)} alt="" loading="lazy" decoding="async" className={cn("size-full object-cover", className)} />;
   }
   const theme = THEME[event.category] ?? THEME.concert;
   const Icon = theme!.icon;

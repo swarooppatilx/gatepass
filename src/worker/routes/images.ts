@@ -1,48 +1,62 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
+import { z } from "zod";
 import { events } from "../db/schema";
 import { AppError } from "../errors";
 import { type AppEnv, requireRole, requireUser } from "../middleware";
 import { getEvent, toEventDto } from "../services/events";
+import { jsonBody, parse } from "../validate";
 
-const MAX_BYTES = 2 * 1024 * 1024;
+/*
+ * Images live on Cloudinary. The browser uploads straight to Cloudinary with parameters this Worker signs
+ * (the API secret never leaves the Worker), then tells us the resulting URL, which we only accept if it
+ * points at our cloud and this event's folder.
+ */
+const configured = (env: Env) => {
+  if (!env.CLOUDINARY_API_SECRET || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY) {
+    throw new AppError(503, "IMAGES_UNAVAILABLE", "Image uploads are not configured");
+  }
+  return { cloud: env.CLOUDINARY_CLOUD_NAME, key: env.CLOUDINARY_API_KEY, secret: env.CLOUDINARY_API_SECRET };
+};
 
-// Raster formats only (no SVG: it can carry script). Magic bytes are checked, not just the header.
-const FORMATS = {
-  "image/png": { ext: "png", magic: [0x89, 0x50, 0x4e, 0x47] },
-  "image/jpeg": { ext: "jpg", magic: [0xff, 0xd8, 0xff] },
-  "image/webp": { ext: "webp", magic: [0x52, 0x49, 0x46, 0x46] },
-} as const;
+const ALLOWED_FORMATS = "jpg,png,webp";
+
+async function sha1Hex(text: string) {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text)); // Cloudinary's signature scheme mandates SHA-1
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 export const imageUpload = new Hono<AppEnv>();
-imageUpload.put("/:id/image", requireUser, requireRole("admin"), async (c) => {
-  const event = await getEvent(c.env, c.req.param("id"));
-  const type = (c.req.header("content-type") ?? "").split(";")[0]?.trim() as keyof typeof FORMATS;
-  const format = FORMATS[type];
-  if (!format) throw new AppError(415, "UNSUPPORTED_IMAGE", "Upload a PNG, JPEG or WebP image");
-  const declared = Number(c.req.header("content-length") ?? 0);
-  if (declared > MAX_BYTES) throw new AppError(413, "IMAGE_TOO_LARGE", "Images are limited to 2 MB");
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.byteLength > MAX_BYTES) throw new AppError(413, "IMAGE_TOO_LARGE", "Images are limited to 2 MB");
-  if (!format.magic.every((b, i) => bytes[i] === b)) throw new AppError(415, "UNSUPPORTED_IMAGE", "File content doesn't match its type");
+imageUpload.use("/:id/image/*", requireUser, requireRole("admin"));
+imageUpload.use("/:id/image", requireUser, requireRole("admin"));
 
-  const key = `events/${event.id}/${crypto.randomUUID()}.${format.ext}`;
-  await c.env.IMAGES.put(key, bytes, { httpMetadata: { contentType: type } });
-  const [updated] = await drizzle(c.env.DB).update(events).set({ imageKey: key }).where(eq(events.id, event.id)).returning();
-  if (event.imageKey) await c.env.IMAGES.delete(event.imageKey);
+imageUpload.post("/:id/image/signature", async (c) => {
+  const { cloud, key, secret } = configured(c.env);
+  const event = await getEvent(c.env, c.req.param("id"));
+  const folder = `events/${event.id}`;
+  const timestamp = Math.floor(Date.now() / 1000);
+  // Parameters are signed in alphabetical order; Cloudinary rejects an upload that changes any of them.
+  const signature = await sha1Hex(`allowed_formats=${ALLOWED_FORMATS}&folder=${folder}&timestamp=${timestamp}${secret}`);
+  return c.json({ cloudName: cloud, apiKey: key, folder, timestamp, allowedFormats: ALLOWED_FORMATS, signature });
+});
+
+const bodySchema = z.object({ url: z.url().max(500) });
+
+imageUpload.put("/:id/image", async (c) => {
+  const { cloud } = configured(c.env);
+  const event = await getEvent(c.env, c.req.param("id"));
+  const { url } = parse(bodySchema, await jsonBody(c.req.raw));
+  const parsed = new URL(url);
+  const prefix = `/${cloud}/image/upload/`;
+  const ok =
+    parsed.protocol === "https:" &&
+    parsed.hostname === "res.cloudinary.com" &&
+    parsed.pathname.startsWith(prefix) &&
+    parsed.pathname.slice(prefix.length).split("/").slice(-3, -1).join("/") === `events/${event.id}` &&
+    !parsed.search && !parsed.hash;
+  if (!ok) throw new AppError(400, "INVALID_IMAGE_URL", "Image must be uploaded to this event's Cloudinary folder");
+  const [updated] = await drizzle(c.env.DB).update(events).set({ imageKey: url }).where(eq(events.id, event.id)).returning();
   return c.json({ event: toEventDto(updated ?? event) });
 });
 
-export const imageServe = new Hono<AppEnv>();
-imageServe.get("/*", async (c) => {
-  const object = await c.env.IMAGES.get(c.req.path.replace("/api/images/", ""));
-  if (!object) throw new AppError(404, "NOT_FOUND", "Image not found");
-  return new Response(object.body, {
-    headers: {
-      "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
-      // Keys are unique per upload, so a cached image can never go stale.
-      "cache-control": "public, max-age=31536000, immutable",
-    },
-  });
-});

@@ -22,7 +22,7 @@ export function toEventDto(row: EventRow, now = Date.now()): EventDto {
     availableSeats: row.availableSeats,
     soldOut: row.availableSeats === 0,
     started: row.startsAt <= now,
-    imageUrl: row.imageKey ? `/api/images/${row.imageKey}` : null,
+    imageUrl: row.imageKey, // column holds the validated Cloudinary delivery URL
     isSeed: row.isSeed,
   };
 }
@@ -116,7 +116,7 @@ export async function addSeats(env: Env, id: string, seats: number) {
 }
 
 export async function deleteEvent(env: Env, id: string) {
-  const event = await getEvent(env, id);
+  await getEvent(env, id);
   try {
     await drizzle(env.DB).delete(events).where(eq(events.id, id));
   } catch (err) {
@@ -124,7 +124,6 @@ export async function deleteEvent(env: Env, id: string) {
     if (isConstraintError(err, "FOREIGN KEY")) throw new AppError(409, "EVENT_HAS_BOOKINGS", "Events with bookings cannot be deleted");
     throw err;
   }
-  if (event.imageKey) await env.IMAGES.delete(event.imageKey);
 }
 
 /** Events the gate can still admit for: started less than `windowMs` ago, or in the future. */
